@@ -1,0 +1,228 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g., v1 or v1.0.0)'
+        required: true
+        type: string
+        default: 'v1'
+      draft:
+        description: 'Publish release as draft'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.os_label }} ${{ matrix.arch_label }})
+    runs-on: ${{ matrix.runs_on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os_label: Linux
+            arch_label: x86_64
+            runs_on: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            ext: ''
+            run_tests: true
+            run_lints: true
+          - os_label: Linux
+            arch_label: aarch64
+            runs_on: ubuntu-24.04
+            target: aarch64-unknown-linux-gnu
+            ext: ''
+            run_tests: false
+            run_lints: false
+          - os_label: Windows
+            arch_label: x86_64
+            runs_on: windows-latest
+            target: x86_64-pc-windows-msvc
+            ext: '.exe'
+            run_tests: true
+            run_lints: false
+          - os_label: Windows
+            arch_label: aarch64
+            runs_on: windows-latest
+            target: aarch64-pc-windows-msvc
+            ext: '.exe'
+            run_tests: false
+            run_lints: false
+          - os_label: macOS
+            arch_label: x86_64
+            runs_on: macos-latest
+            target: x86_64-apple-darwin
+            ext: ''
+            run_tests: false
+            run_lints: false
+          - os_label: macOS
+            arch_label: aarch64
+            runs_on: macos-latest
+            target: aarch64-apple-darwin
+            ext: ''
+            run_tests: true
+            run_lints: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Resolve release asset metadata
+        id: meta
+        shell: bash
+        run: |
+          raw_tag="${{ inputs.tag || github.ref_name }}"
+          if [[ "$raw_tag" == v* ]]; then
+            tag="$raw_tag"
+          else
+            tag="v${raw_tag}"
+          fi
+          asset_name="RustDLNA_${tag}_${{ matrix.os_label }}_${{ matrix.arch_label }}${{ matrix.ext }}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "asset_name=${asset_name}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux native dependencies
+        if: matrix.os_label == 'Linux' && matrix.target == 'x86_64-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libwayland-dev \
+            libxkbcommon-dev \
+            libfontconfig1-dev
+
+      - name: Install Linux ARM64 cross-compile dependencies
+        if: matrix.os_label == 'Linux' && matrix.target == 'aarch64-unknown-linux-gnu'
+        run: |
+          sudo dpkg --add-architecture arm64
+          sudo rm -f /etc/apt/sources.list
+          sudo find /etc/apt/sources.list.d -type f ! -name 'ubuntu.sources' -delete
+          sudo tee /etc/apt/sources.list.d/ubuntu.sources > /dev/null <<'EOF'
+          Types: deb
+          URIs: http://archive.ubuntu.com/ubuntu/
+          Suites: noble noble-updates noble-security
+          Components: main restricted universe multiverse
+          Architectures: amd64
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+          Types: deb
+          URIs: http://ports.ubuntu.com/ubuntu-ports/
+          Suites: noble noble-updates noble-security
+          Components: main restricted universe multiverse
+          Architectures: arm64
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            gcc-aarch64-linux-gnu \
+            libc6-dev-arm64-cross \
+            libwayland-dev:arm64 \
+            libxkbcommon-dev:arm64 \
+            libfontconfig1-dev:arm64
+          {
+            echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc"
+            echo "CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc"
+            echo "PKG_CONFIG_ALLOW_CROSS=1"
+            echo "PKG_CONFIG_PATH="
+            echo "PKG_CONFIG_LIBDIR=/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig"
+            echo "RUST_FONTCONFIG_DLOPEN=1"
+          } >> "$GITHUB_ENV"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Add rustfmt and clippy components
+        if: matrix.run_lints
+        run: rustup component add rustfmt clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Check formatting and Clippy
+        if: matrix.run_lints
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Run unit and integration tests
+        if: matrix.run_tests
+        run: cargo test --locked --target ${{ matrix.target }}
+
+      - name: Build release binary
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Stage renamed release binary
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/rustdlna${{ matrix.ext }}" "dist/${{ steps.meta.outputs.asset_name }}"
+          if [ -z "${{ matrix.ext }}" ]; then
+            chmod +x "dist/${{ steps.meta.outputs.asset_name }}"
+          fi
+          ls -lh "dist/${{ steps.meta.outputs.asset_name }}"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.meta.outputs.asset_name }}
+          path: dist/${{ steps.meta.outputs.asset_name }}
+          if-no-files-found: error
+          retention-days: 5
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          raw_tag="${{ inputs.tag || github.ref_name }}"
+          if [[ "$raw_tag" == v* ]]; then
+            tag="$raw_tag"
+          else
+            tag="v${raw_tag}"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Download built binaries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: RustDLNA_*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify release assets
+        shell: bash
+        run: |
+          ls -lh release-assets
+          sha256sum release-assets/*
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: RustDLNA ${{ steps.meta.outputs.tag }}
+          draft: ${{ inputs.draft == true }}
+          generate_release_notes: true
+          files: release-assets/RustDLNA_*
