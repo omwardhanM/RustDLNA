@@ -29,6 +29,7 @@ fn main() -> eframe::Result<()> {
     let dlna = DlnaManager::new(runtime, telemetry);
 
     let mut viewport = egui::ViewportBuilder::default()
+        .with_app_id("rustdlna")
         .with_decorations(false)
         .with_inner_size([580.0, 620.0])
         .with_min_inner_size([480.0, 460.0]);
@@ -37,8 +38,22 @@ fn main() -> eframe::Result<()> {
         viewport = viewport.with_icon(Arc::new(icon));
     }
 
+    // Prefer X11/XWayland on Linux when DISPLAY is available because winit 0.30's
+    // Wayland backend lacks wl_data_device drag-and-drop and window hide/show.
+    #[cfg(target_os = "linux")]
+    let event_loop_builder: Option<eframe::EventLoopBuilderHook> = Some(Box::new(|builder| {
+        let user_forced = std::env::var_os("WINIT_UNIX_BACKEND").is_some_and(|v| !v.is_empty());
+        let has_x11 = std::env::var_os("DISPLAY").is_some_and(|v| !v.is_empty());
+        if !user_forced && has_x11 {
+            use winit::platform::x11::EventLoopBuilderExtX11 as _;
+            builder.with_x11();
+        }
+    }));
+
     let options = eframe::NativeOptions {
         viewport,
+        #[cfg(target_os = "linux")]
+        event_loop_builder,
         ..Default::default()
     };
 

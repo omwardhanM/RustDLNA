@@ -15,10 +15,12 @@ pub enum TrayAction {
 pub struct TrayController {
     tray_icon: Option<TrayIcon>,
     status_item: MenuItem,
+    toggle_win_item: MenuItem,
     toggle_srv_item: MenuItem,
     icon_running: Option<Icon>,
     icon_stopped: Option<Icon>,
-    last_state: Option<(bool, u16)>,
+    last_srv_state: Option<(bool, u16)>,
+    last_win_state: Option<(bool, bool)>,
     rx: mpsc::Receiver<TrayAction>,
 }
 
@@ -27,7 +29,7 @@ impl TrayController {
         let (tx, rx) = mpsc::channel();
 
         let status_item = MenuItem::new("Server: Stopped", false, None);
-        let toggle_win_item = MenuItem::new("Show / Hide Window", true, None);
+        let toggle_win_item = MenuItem::new("Hide Window", true, None);
         let toggle_srv_item = MenuItem::new("Start Server", true, None);
         let rescan_item = MenuItem::new("Refresh Library", true, None);
         let quit_item = MenuItem::new("Quit RustDLNA", true, None);
@@ -81,10 +83,12 @@ impl TrayController {
         Self {
             tray_icon,
             status_item,
+            toggle_win_item,
             toggle_srv_item,
             icon_running,
             icon_stopped,
-            last_state: None,
+            last_srv_state: None,
+            last_win_state: None,
             rx,
         }
     }
@@ -97,15 +101,35 @@ impl TrayController {
         self.rx.try_recv().ok()
     }
 
-    pub fn sync_status(&mut self, running: bool, port: u16) {
+    pub fn sync_status(
+        &mut self,
+        running: bool,
+        port: u16,
+        window_visible: bool,
+        hide_supported: bool,
+    ) {
         if !self.is_available() {
             return;
         }
-        let next_state = (running, port);
-        if self.last_state == Some(next_state) {
+
+        let next_win_state = (window_visible, hide_supported);
+        if self.last_win_state != Some(next_win_state) {
+            self.last_win_state = Some(next_win_state);
+            let win_text = if !hide_supported {
+                "Focus Window"
+            } else if window_visible {
+                "Hide Window"
+            } else {
+                "Show Window"
+            };
+            self.toggle_win_item.set_text(win_text);
+        }
+
+        let next_srv_state = (running, port);
+        if self.last_srv_state == Some(next_srv_state) {
             return;
         }
-        self.last_state = Some(next_state);
+        self.last_srv_state = Some(next_srv_state);
 
         let (status_text, action_text, tooltip) = if running {
             (

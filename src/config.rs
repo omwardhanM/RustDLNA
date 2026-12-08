@@ -79,15 +79,21 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
-    /// Resolves config path: uses `rustdlna.json` beside the executable if it exists
-    /// (portable mode), otherwise falls back to the OS user config directory.
+    /// Resolves config path: uses `rustdlna.json` beside the executable (or `.AppImage` file)
+    /// if it exists (portable mode), otherwise falls back to the OS user config directory.
     pub fn resolve_config_path() -> PathBuf {
-        if let Ok(exe_path) = std::env::current_exe()
-            && let Some(exe_dir) = exe_path.parent()
-        {
-            let portable_path = exe_dir.join(PORTABLE_CONFIG_FILE);
-            if portable_path.exists() {
-                return portable_path;
+        let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
+        let exe = std::env::current_exe().ok();
+        Self::resolve_config_path_from(appimage.as_deref(), exe.as_deref())
+    }
+
+    fn resolve_config_path_from(appimage_path: Option<&Path>, exe_path: Option<&Path>) -> PathBuf {
+        for candidate in [appimage_path, exe_path].into_iter().flatten() {
+            if let Some(dir) = candidate.parent() {
+                let portable_path = dir.join(PORTABLE_CONFIG_FILE);
+                if portable_path.exists() {
+                    return portable_path;
+                }
             }
         }
 
@@ -250,5 +256,19 @@ mod tests {
             strip_windows_verbatim_prefix(PathBuf::from(r"\\?\UNC\nas\share")),
             PathBuf::from(r"\\nas\share")
         );
+
+        let appimage_dir =
+            std::env::temp_dir().join(format!("rustdlna_appimage_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&appimage_dir);
+        fs::create_dir_all(&appimage_dir).unwrap();
+        let portable_cfg = appimage_dir.join(PORTABLE_CONFIG_FILE);
+        fs::write(&portable_cfg, "{}").unwrap();
+        let fake_appimage = appimage_dir.join("RustDLNA_v2_Linux_x86_64.AppImage");
+        let fake_mount_exe = Path::new("/tmp/.mount_RustDLNA/usr/bin/rustdlna");
+        assert_eq!(
+            AppConfig::resolve_config_path_from(Some(&fake_appimage), Some(fake_mount_exe)),
+            portable_cfg
+        );
+        let _ = fs::remove_dir_all(&appimage_dir);
     }
 }

@@ -554,8 +554,13 @@ impl RustDlnaApp {
                     ui.vertical_centered(|ui| {
                         let extra_top = ((text_rect.height() - 74.0) * 0.5).max(0.0);
                         ui.add_space(extra_top);
+                        let primary_drop_msg = if self.hide_supported {
+                            "Drop folders or media files here"
+                        } else {
+                            "Press Ctrl+V to paste paths or click to browse"
+                        };
                         ui.label(
-                            egui::RichText::new("Drop folders or media files here")
+                            egui::RichText::new(primary_drop_msg)
                                 .size(14.5)
                                 .color(p.text_primary),
                         );
@@ -1343,8 +1348,6 @@ impl eframe::App for RustDlnaApp {
             .bound_port
             .read()
             .unwrap_or_else(|p| p.into_inner());
-        self.tray.sync_status(is_running, bound_port);
-
         // Minimize to tray on close only when supported by display backend (X11/Win/macOS; Wayland cannot hide/unhide)
         if ctx.input(|i| i.viewport().close_requested())
             && !self.quitting
@@ -1356,6 +1359,13 @@ impl eframe::App for RustDlnaApp {
             self.window_visible = false;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
+
+        self.tray.sync_status(
+            is_running,
+            bound_port,
+            self.window_visible,
+            self.hide_supported,
+        );
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -1376,6 +1386,23 @@ impl eframe::App for RustDlnaApp {
         });
         if !dropped.is_empty() {
             self.add_paths(dropped);
+        }
+
+        // Handle Ctrl+V paste of file paths / file:// URIs when no text input is focused
+        if !ctx.egui_wants_keyboard_input() {
+            let pasted_paths: Vec<PathBuf> = ctx.input(|i| {
+                i.events
+                    .iter()
+                    .filter_map(|ev| match ev {
+                        egui::Event::Paste(text) => Some(parse_pasted_paths(text)),
+                        _ => None,
+                    })
+                    .flatten()
+                    .collect()
+            });
+            if !pasted_paths.is_empty() {
+                self.add_paths(pasted_paths);
+            }
         }
 
         let is_running = self.dlna.telemetry.running.load(Ordering::SeqCst);
@@ -1578,6 +1605,55 @@ fn format_bytes(bytes: u64) -> String {
     }
 }
 
+fn parse_pasted_paths(raw: &str) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') || trimmed == "copy" || trimmed == "cut" {
+            continue;
+        }
+
+        let candidate = if let Some(rest) = trimmed.strip_prefix("file://") {
+            let path_part = rest.strip_prefix("localhost").unwrap_or(rest);
+            let decoded = percent_encoding::percent_decode_str(path_part)
+                .decode_utf8_lossy()
+                .into_owned();
+            #[cfg(windows)]
+            let decoded = strip_windows_file_uri_slash(&decoded);
+            PathBuf::from(decoded)
+        } else {
+            let unquoted = trimmed
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .or_else(|| {
+                    trimmed
+                        .strip_prefix('\'')
+                        .and_then(|s| s.strip_suffix('\''))
+                })
+                .unwrap_or(trimmed);
+            PathBuf::from(unquoted)
+        };
+
+        if candidate.exists() && seen.insert(candidate.clone()) {
+            out.push(candidate);
+        }
+    }
+
+    out
+}
+
+#[cfg(any(windows, test))]
+fn strip_windows_file_uri_slash(path: &str) -> &str {
+    let bytes = path.as_bytes();
+    if bytes.len() >= 3 && bytes[0] == b'/' && bytes[1].is_ascii_alphabetic() && bytes[2] == b':' {
+        &path[1..]
+    } else {
+        path
+    }
+}
+
 fn supports_window_hide(cc: &eframe::CreationContext<'_>) -> bool {
     #[cfg(target_os = "linux")]
     {
@@ -1591,5 +1667,40 @@ fn supports_window_hide(cc: &eframe::CreationContext<'_>) -> bool {
     {
         let _ = cc;
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_pasted_paths, strip_windows_file_uri_slash};
+    use std::fs;
+
+    #[test]
+    fn parses_pasted_file_uris_and_plain_paths() {
+        let base = std::env::temp_dir().join(format!("rustdlna_paste_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let spaced = base.join("Movies and Shows");
+        fs::create_dir_all(&spaced).unwrap();
+        let file = spaced.join("Demo.mp4");
+        fs::write(&file, b"demo").unwrap();
+
+        let dir_uri = format!("file://{}", spaced.to_string_lossy().replace(' ', "%20"));
+        let raw = format!(
+            "copy\n{dir_uri}\r\n\"{}\"\n/definitely/nonexistent/path/video.mkv\n",
+            file.display()
+        );
+        let parsed = parse_pasted_paths(&raw);
+        assert_eq!(parsed, vec![spaced, file]);
+
+        assert_eq!(
+            strip_windows_file_uri_slash("/C:/Users/om/Videos"),
+            "C:/Users/om/Videos"
+        );
+        assert_eq!(
+            strip_windows_file_uri_slash("/home/om/Videos"),
+            "/home/om/Videos"
+        );
+
+        let _ = fs::remove_dir_all(&base);
     }
 }

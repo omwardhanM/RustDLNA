@@ -32,7 +32,7 @@ Download the latest prebuilt binary for your platform from the [GitHub Releases]
 
 - **Windows**: `RustDLNA_<version>_Windows_x86_64.exe` / `RustDLNA_<version>_Windows_aarch64.exe`
 - **macOS**: `RustDLNA_<version>_macOS_x86_64` / `RustDLNA_<version>_macOS_aarch64`
-- **Linux**: `RustDLNA_<version>_Linux_x86_64` / `RustDLNA_<version>_Linux_aarch64`
+- **Linux**: `RustDLNA_<version>_Linux_x86_64` / `RustDLNA_<version>_Linux_aarch64` (or `.AppImage`)
 
 On Linux and macOS, open a terminal in the folder where you downloaded the binary, mark it as executable, and run it:
 
@@ -40,6 +40,9 @@ On Linux and macOS, open a terminal in the folder where you downloaded the binar
 chmod +x RustDLNA_*
 ./RustDLNA_*
 ```
+
+- **Portable mode**: Place an empty `{}` file named `rustdlna.json` beside the executable or `.AppImage` to keep configuration alongside the app; otherwise settings are saved in your standard OS config directory.
+- **macOS Gatekeeper**: Unsigned builds may prompt on first launch; clear quarantine with `xattr -cr RustDLNA_*` or allow via **System Settings -> Privacy & Security -> Open Anyway**.
 
 ## Building from Source
 

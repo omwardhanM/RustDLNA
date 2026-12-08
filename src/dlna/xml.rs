@@ -19,6 +19,7 @@ pub fn device_description_xml(base_url: &str, friendly_name: &str, server_uuid: 
     let name_esc = xml_escape(friendly_name);
     let uuid_esc = xml_escape(server_uuid);
     let base_esc = xml_escape(base_url);
+    let model_version = env!("CARGO_PKG_VERSION");
 
     format!(
         r#"<?xml version="1.0" encoding="utf-8"?>
@@ -36,7 +37,7 @@ pub fn device_description_xml(base_url: &str, friendly_name: &str, server_uuid: 
     <manufacturerURL>https://github.com/omwardhanM/RustDLNA</manufacturerURL>
     <modelDescription>Lightweight Portable DLNA Media Server</modelDescription>
     <modelName>RustDLNA</modelName>
-    <modelNumber>0.1</modelNumber>
+    <modelNumber>{model_version}</modelNumber>
     <serialNumber>{uuid_esc}</serialNumber>
     <UDN>uuid:{uuid_esc}</UDN>
     <iconList>

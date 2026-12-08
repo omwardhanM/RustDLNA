@@ -185,6 +185,49 @@ jobs:
           if-no-files-found: error
           retention-days: 5
 
+      - name: Build Linux AppImage
+        if: matrix.os_label == 'Linux'
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch_label }}
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          appdir="RustDLNA.AppDir"
+          mkdir -p "${appdir}/usr/bin"
+          cp "dist/${{ steps.meta.outputs.asset_name }}" "${appdir}/usr/bin/rustdlna"
+          chmod +x "${appdir}/usr/bin/rustdlna"
+          ln -sf usr/bin/rustdlna "${appdir}/AppRun"
+          cp assets/icon.png "${appdir}/rustdlna.png"
+          ln -sf rustdlna.png "${appdir}/.DirIcon"
+          cat > "${appdir}/rustdlna.desktop" <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=RustDLNA
+          GenericName=DLNA Media Server
+          Comment=Lightweight, portable DLNA Media Server
+          Exec=rustdlna
+          Icon=rustdlna
+          Categories=AudioVideo;
+          StartupWMClass=rustdlna
+          Terminal=false
+          EOF
+
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          curl -fsSL -o "runtime-${{ matrix.arch_label }}" "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${{ matrix.arch_label }}"
+          ./appimagetool --no-appstream --runtime-file "runtime-${{ matrix.arch_label }}" "${appdir}" "dist/${{ steps.meta.outputs.asset_name }}.AppImage"
+          chmod +x "dist/${{ steps.meta.outputs.asset_name }}.AppImage"
+          ls -lh "dist/${{ steps.meta.outputs.asset_name }}.AppImage"
+
+      - name: Upload Linux AppImage artifact
+        if: matrix.os_label == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.meta.outputs.asset_name }}.AppImage
+          path: dist/${{ steps.meta.outputs.asset_name }}.AppImage
+          if-no-files-found: error
+          retention-days: 5
+
   release:
     name: Publish GitHub Release
     needs: build
