@@ -2,9 +2,14 @@
 name = "rustdlna"
 version = "1.1.0"
 edition = "2024"
+rust-version = "1.96"
 description = "Lightweight, portable DLNA Media Server with egui GUI"
-license = "MIT"
+readme = "README.md"
 repository = "https://github.com/omwardhanM/RustDLNA"
+license = "MIT"
+keywords = ["dlna", "upnp", "media-server", "ssdp", "streaming"]
+categories = ["multimedia", "multimedia::video", "multimedia::audio", "network-programming", "gui"]
+exclude = [".github/", "docs/"]
 
 [dependencies]
 # Pure-Rust lightweight GUI

@@ -269,3 +269,53 @@ jobs:
           draft: ${{ inputs.draft == true }}
           generate_release_notes: true
           files: release-assets/RustDLNA_*
+
+  publish-crates-io:
+    name: Publish to crates.io
+    needs: release
+    if: ${{ inputs.draft != true }}
+    runs-on: ubuntu-24.04
+    environment:
+      name: crates-io
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Check if version is already on crates.io
+        id: check
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          status=$(curl -s -o /dev/null -w '%{http_code}' -A "RustDLNA-CI/1.0" "https://crates.io/api/v1/crates/rustdlna/${version}")
+          if [[ "$status" == "200" ]]; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "rustdlna ${version} is already published on crates.io; skipping."
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Linux native dependencies
+        if: steps.check.outputs.already_published == 'false'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libwayland-dev \
+            libxkbcommon-dev \
+            libfontconfig1-dev
+
+      - name: Install Rust toolchain
+        if: steps.check.outputs.already_published == 'false'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Authenticate with crates.io
+        if: steps.check.outputs.already_published == 'false'
+        uses: rust-lang/crates-io-auth-action@v1
+
+      - name: Publish crate
+        if: steps.check.outputs.already_published == 'false'
+        run: cargo publish --locked

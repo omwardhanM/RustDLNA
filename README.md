@@ -8,7 +8,7 @@ RustDLNA lets you stream local movies, TV shows, music, and photos over your loc
 
 | Library | Settings |
 | --- | --- |
-| ![Library](docs/screenshots/library.png) | ![Settings](docs/screenshots/settings.png) |
+| ![Library](https://raw.githubusercontent.com/omwardhanM/RustDLNA/main/docs/screenshots/library.png) | ![Settings](https://raw.githubusercontent.com/omwardhanM/RustDLNA/main/docs/screenshots/settings.png) |
 
 ## Highlights
 
@@ -43,6 +43,16 @@ chmod +x RustDLNA_*
 
 - **Portable mode**: Place an empty `{}` file named `rustdlna.json` beside the executable or `.AppImage` to keep configuration alongside the app; otherwise settings are saved in your standard OS config directory.
 - **macOS Gatekeeper**: Unsigned builds may prompt on first launch; clear quarantine with `xattr -cr RustDLNA_*` or allow via **System Settings -> Privacy & Security -> Open Anyway**.
+
+### From crates.io (`cargo install`)
+
+With Rust **1.96+** installed ([Cargo installation guide](https://doc.rust-lang.org/cargo/getting-started/installation.html)), install from [crates.io](https://crates.io/crates/rustdlna):
+
+```bash
+cargo install --locked rustdlna
+```
+
+*(On Linux, install the native build packages first: `pkg-config`, `libwayland-dev`, `libxkbcommon-dev`, `libfontconfig1-dev`.)*
 
 ## Building from Source
 
