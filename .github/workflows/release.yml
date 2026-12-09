@@ -391,15 +391,52 @@ jobs:
           echo "flatpak_name=RustDLNA_${tag}_Linux_${{ matrix.arch }}.flatpak" >> "$GITHUB_OUTPUT"
 
       - name: Build and bundle Flatpak
-        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep Flatpak user installation, temp dirs, state, build dir, and
+          # OSTree repo under a single writable $RUNNER_TEMP directory so we
+          # never update Docker overlay2 lowerdir runtimes in /var/lib/flatpak
+          # or rename/hardlink across mount points (EXDEV).
+          work="${RUNNER_TEMP}/flatpak-work"
+          export FLATPAK_USER_DIR="${work}/user"
+          export XDG_DATA_HOME="${work}/data"
+          export XDG_CACHE_HOME="${work}/cache"
+          export TMPDIR="${work}/tmp"
+          mkdir -p "${FLATPAK_USER_DIR}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}" "${TMPDIR}" "${work}/state" dist
+
+          flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+          flatpak-builder \
+            --user \
+            --repo="${work}/repo" \
+            --disable-rofiles-fuse \
+            --install-deps-from=flathub \
+            --subject="Built from ${GITHUB_SHA:-unknown}" \
+            --force-clean \
+            --default-branch=master \
+            --arch="${{ matrix.arch }}" \
+            --state-dir="${work}/state" \
+            "${work}/app" \
+            packaging/flatpak/io.github.omwardhanm.rustdlna.yml
+
+          flatpak build-bundle \
+            --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
+            --arch="${{ matrix.arch }}" \
+            "${work}/repo" \
+            "dist/${{ steps.meta.outputs.flatpak_name }}" \
+            io.github.omwardhanm.rustdlna \
+            master
+
+          ls -lh "dist/${{ steps.meta.outputs.flatpak_name }}"
+
+      - name: Upload Flatpak bundle artifact
+        uses: actions/upload-artifact@v7
         with:
-          manifest-path: packaging/flatpak/io.github.omwardhanm.rustdlna.yml
-          bundle: ${{ steps.meta.outputs.flatpak_name }}
-          artifact-name: ${{ steps.meta.outputs.flatpak_name }}
-          arch: ${{ matrix.arch }}
-          repo-dir: repo
-          cache: true
-          cache-key: flatpak-builder-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'packaging/flatpak/io.github.omwardhanm.rustdlna.yml') }}
+          name: ${{ steps.meta.outputs.flatpak_name }}
+          path: dist/${{ steps.meta.outputs.flatpak_name }}
+          if-no-files-found: error
+          retention-days: 5
 
       - name: Validate Flatpak repo and AppStream metadata
         shell: bash
@@ -407,7 +444,7 @@ jobs:
           desktop-file-validate packaging/linux/io.github.omwardhanm.rustdlna.desktop
           if command -v flatpak-builder-lint >/dev/null 2>&1; then
             flatpak-builder-lint appstream packaging/linux/io.github.omwardhanm.rustdlna.metainfo.xml
-            flatpak-builder-lint repo repo || echo "Note: repo lint reported Flathub policy hints (such as host:ro review notice)."
+            flatpak-builder-lint repo "${RUNNER_TEMP}/flatpak-work/repo" || echo "Note: repo lint reported Flathub policy hints (such as host:ro review notice)."
           else
             appstreamcli validate --no-net packaging/linux/io.github.omwardhanm.rustdlna.metainfo.xml
           fi
