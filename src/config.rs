@@ -72,7 +72,7 @@ impl Default for AppConfig {
             minimize_to_tray: false,
             auto_start_server: true,
             prevent_sleep: false,
-            dark_mode: true,
+            dark_mode: false,
             ui_scale: 1.0,
         }
     }
@@ -259,14 +259,14 @@ mod tests {
         assert_eq!(parsed.server_uuid, cfg.server_uuid);
         assert_eq!(parsed.shared_entries, cfg.shared_entries);
         assert_eq!(parsed.http_port, 8200);
-        assert!(parsed.dark_mode);
+        assert!(!parsed.dark_mode);
         assert!(!parsed.prevent_sleep);
         assert!((parsed.ui_scale - 1.0).abs() < f32::EPSILON);
 
         // Missing `dark_mode` / `ui_scale` / `prevent_sleep` in older config files fall back to defaults
         let legacy: AppConfig =
             serde_json::from_str(r#"{"server_name":"Old","http_port":8200}"#).expect("legacy");
-        assert!(legacy.dark_mode);
+        assert!(!legacy.dark_mode);
         assert!(!legacy.prevent_sleep);
         assert!((legacy.ui_scale - 1.0).abs() < f32::EPSILON);
 

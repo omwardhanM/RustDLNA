@@ -23,15 +23,18 @@
   <screenshots>
     <screenshot type="default">
       <caption>Library view with folder tree and automatic sidecar subtitle matching</caption>
-      <image>https://raw.githubusercontent.com/omwardhanM/RustDLNA/v1.2.0/docs/screenshots/library.png</image>
+      <image>https://raw.githubusercontent.com/omwardhanM/RustDLNA/v1.2.1/docs/screenshots/library.png</image>
     </screenshot>
     <screenshot>
       <caption>Settings view for server port, network interface, and tray behavior</caption>
-      <image>https://raw.githubusercontent.com/omwardhanM/RustDLNA/v1.2.0/docs/screenshots/settings.png</image>
+      <image>https://raw.githubusercontent.com/omwardhanM/RustDLNA/v1.2.1/docs/screenshots/settings.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.2.1" date="2026-12-09">
+      <url type="details">https://github.com/omwardhanM/RustDLNA/releases/tag/v1.2.1</url>
+    </release>
     <release version="1.2.0" date="2026-12-09">
       <url type="details">https://github.com/omwardhanM/RustDLNA/releases/tag/v1.2.0</url>
     </release>

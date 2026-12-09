@@ -222,5 +222,10 @@ pub fn apply_egui_visuals(ctx: &egui::Context, p: &Palette) {
     v.widgets.open.corner_radius = radius_sm;
 
     style.visuals = v;
+    ctx.set_theme(if p.dark_mode {
+        egui::Theme::Dark
+    } else {
+        egui::Theme::Light
+    });
     ctx.set_global_style(style);
 }
