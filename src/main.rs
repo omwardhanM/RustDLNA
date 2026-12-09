@@ -15,7 +15,39 @@ use crate::state::Telemetry;
 use eframe::egui;
 use std::sync::Arc;
 
+fn is_version_flag(arg: &str) -> bool {
+    matches!(arg, "--version" | "-V" | "-v")
+}
+
+fn is_help_flag(arg: &str) -> bool {
+    matches!(arg, "--help" | "-h")
+}
+
+fn print_help() {
+    println!(
+        "RustDLNA {} - Lightweight, portable DLNA Media Server\n\n\
+         Usage: rustdlna [OPTIONS]\n\n\
+         Options:\n  \
+           -h, --help         Show this help message and exit\n  \
+           -v, -V, --version  Print version information and exit\n\n\
+         Portable mode:\n  \
+           Place a rustdlna.json file (e.g. {{}}) next to the binary or .AppImage\n  \
+           to keep configuration alongside the executable.",
+        env!("CARGO_PKG_VERSION")
+    );
+}
+
 fn main() -> eframe::Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|arg| is_help_flag(arg)) {
+        print_help();
+        return Ok(());
+    }
+    if args.iter().any(|arg| is_version_flag(arg)) {
+        println!("RustDLNA {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+
     let runtime = Arc::new(
         tokio::runtime::Builder::new_multi_thread()
             .enable_all()
@@ -29,7 +61,7 @@ fn main() -> eframe::Result<()> {
     let dlna = DlnaManager::new(runtime, telemetry);
 
     let mut viewport = egui::ViewportBuilder::default()
-        .with_app_id("rustdlna")
+        .with_app_id("io.github.omwardhanm.rustdlna")
         .with_decorations(false)
         .with_inner_size([580.0, 620.0])
         .with_min_inner_size([480.0, 460.0]);
@@ -72,4 +104,22 @@ fn load_window_icon() -> Option<egui::IconData> {
         width,
         height,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_help_flag, is_version_flag};
+
+    #[test]
+    fn recognizes_cli_flags() {
+        assert!(is_version_flag("--version"));
+        assert!(is_version_flag("-V"));
+        assert!(is_version_flag("-v"));
+        assert!(!is_version_flag("--verbose"));
+        assert!(!is_version_flag("/media"));
+
+        assert!(is_help_flag("--help"));
+        assert!(is_help_flag("-h"));
+        assert!(!is_help_flag("--headless"));
+    }
 }

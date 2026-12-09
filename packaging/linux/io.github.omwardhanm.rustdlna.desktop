@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=RustDLNA
+GenericName=DLNA Media Server
+Comment=Lightweight, portable DLNA Media Server
+Exec=rustdlna
+Icon=io.github.omwardhanm.rustdlna
+Categories=AudioVideo;
+Keywords=DLNA;UPnP;Media;Streaming;Server;
+StartupWMClass=rustdlna
+Terminal=false

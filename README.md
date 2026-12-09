@@ -31,22 +31,41 @@ RustDLNA lets you stream local movies, TV shows, music, and photos over your loc
 Download the latest prebuilt binary for your platform from the [GitHub Releases](https://github.com/omwardhanM/RustDLNA/releases) page:
 
 - **Windows**: `RustDLNA_<version>_Windows_x86_64.exe` / `RustDLNA_<version>_Windows_aarch64.exe`
-- **macOS**: `RustDLNA_<version>_macOS_x86_64` / `RustDLNA_<version>_macOS_aarch64`
-- **Linux**: `RustDLNA_<version>_Linux_x86_64` / `RustDLNA_<version>_Linux_aarch64` (or `.AppImage`)
+- **macOS**: `RustDLNA_<version>_macOS_aarch64.dmg` (Apple Silicon) / `RustDLNA_<version>_macOS_x86_64.dmg` (Intel)
+- **Linux**: `RustDLNA_<version>_x86_64.AppImage` / `RustDLNA_<version>_aarch64.AppImage` or `RustDLNA_<version>_Linux_x86_64.flatpak` / `RustDLNA_<version>_Linux_aarch64.flatpak`
 
-On Linux and macOS, open a terminal in the folder where you downloaded the binary, mark it as executable, and run it:
+On **Linux**, mark the `.AppImage` executable and run it:
 
 ```bash
-chmod +x RustDLNA_*
-./RustDLNA_*
+chmod +x RustDLNA_*.AppImage
+./RustDLNA_*.AppImage
 ```
 
-- **Portable mode**: Place an empty `{}` file named `rustdlna.json` beside the executable or `.AppImage` to keep configuration alongside the app; otherwise settings are saved in your standard OS config directory.
-- **macOS Gatekeeper**: Unsigned builds may prompt on first launch; clear quarantine with `xattr -cr RustDLNA_*` or allow via **System Settings -> Privacy & Security -> Open Anyway**.
+Or install the Flatpak bundle cleanly on any Linux distro with Flatpak:
 
-### From crates.io (`cargo install`)
+```bash
+flatpak install --user RustDLNA_<version>_Linux_x86_64.flatpak
+flatpak run io.github.omwardhanm.rustdlna
+```
 
-With Rust **1.96+** installed ([Cargo installation guide](https://doc.rust-lang.org/cargo/getting-started/installation.html)), install from [crates.io](https://crates.io/crates/rustdlna):
+On **macOS**, open the `.dmg` and drag `RustDLNA.app` to `Applications`. Because builds are not notarized with an Apple Developer ID yet, clear Gatekeeper quarantine once if prompted:
+
+```bash
+xattr -cr /Applications/RustDLNA.app
+```
+
+- **Portable mode**: Place an empty `{}` file named `rustdlna.json` beside the executable, `.AppImage`, or `RustDLNA.app` bundle to keep configuration portable; otherwise settings are saved in your standard OS config directory.
+- **Checksums**: Each release also publishes `SHA256SUMS.txt` so you can verify downloads (`sha256sum -c SHA256SUMS.txt --ignore-missing`).
+
+### From crates.io (`cargo install` / `cargo binstall`)
+
+Install prebuilt GitHub Release binaries quickly on Windows with [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) *(Linux and macOS compile from source automatically)*:
+
+```bash
+cargo binstall rustdlna
+```
+
+Or compile from source on [crates.io](https://crates.io/crates/rustdlna) (requires Rust **1.96+** — see the [Cargo installation guide](https://doc.rust-lang.org/cargo/getting-started/installation.html)):
 
 ```bash
 cargo install --locked rustdlna

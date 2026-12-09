@@ -33,16 +33,18 @@ jobs:
         include:
           - os_label: Linux
             arch_label: x86_64
-            runs_on: ubuntu-24.04
+            runs_on: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             ext: ''
+            rustflags: ''
             run_tests: true
             run_lints: true
           - os_label: Linux
             arch_label: aarch64
-            runs_on: ubuntu-24.04
+            runs_on: ubuntu-22.04
             target: aarch64-unknown-linux-gnu
             ext: ''
+            rustflags: ''
             run_tests: false
             run_lints: false
           - os_label: Windows
@@ -50,6 +52,7 @@ jobs:
             runs_on: windows-latest
             target: x86_64-pc-windows-msvc
             ext: '.exe'
+            rustflags: '-C target-feature=+crt-static'
             run_tests: true
             run_lints: false
           - os_label: Windows
@@ -57,6 +60,7 @@ jobs:
             runs_on: windows-latest
             target: aarch64-pc-windows-msvc
             ext: '.exe'
+            rustflags: '-C target-feature=+crt-static'
             run_tests: false
             run_lints: false
           - os_label: macOS
@@ -64,6 +68,7 @@ jobs:
             runs_on: macos-latest
             target: x86_64-apple-darwin
             ext: ''
+            rustflags: ''
             run_tests: false
             run_lints: false
           - os_label: macOS
@@ -71,6 +76,7 @@ jobs:
             runs_on: macos-latest
             target: aarch64-apple-darwin
             ext: ''
+            rustflags: ''
             run_tests: true
             run_lints: false
 
@@ -89,8 +95,12 @@ jobs:
             tag="v${raw_tag}"
           fi
           asset_name="RustDLNA_${tag}_${{ matrix.os_label }}_${{ matrix.arch_label }}${{ matrix.ext }}"
+          appimage_name="RustDLNA_${tag}_${{ matrix.arch_label }}.AppImage"
+          dmg_name="RustDLNA_${tag}_macOS_${{ matrix.arch_label }}.dmg"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "asset_name=${asset_name}" >> "$GITHUB_OUTPUT"
+          echo "appimage_name=${appimage_name}" >> "$GITHUB_OUTPUT"
+          echo "dmg_name=${dmg_name}" >> "$GITHUB_OUTPUT"
 
       - name: Install Linux native dependencies
         if: matrix.os_label == 'Linux' && matrix.target == 'x86_64-unknown-linux-gnu'
@@ -100,28 +110,23 @@ jobs:
             pkg-config \
             libwayland-dev \
             libxkbcommon-dev \
-            libfontconfig1-dev
+            libxkbcommon-x11-dev \
+            libfontconfig1-dev \
+            desktop-file-utils \
+            appstream
 
       - name: Install Linux ARM64 cross-compile dependencies
         if: matrix.os_label == 'Linux' && matrix.target == 'aarch64-unknown-linux-gnu'
         run: |
           sudo dpkg --add-architecture arm64
-          sudo rm -f /etc/apt/sources.list
-          sudo find /etc/apt/sources.list.d -type f ! -name 'ubuntu.sources' -delete
-          sudo tee /etc/apt/sources.list.d/ubuntu.sources > /dev/null <<'EOF'
-          Types: deb
-          URIs: http://archive.ubuntu.com/ubuntu/
-          Suites: noble noble-updates noble-security
-          Components: main restricted universe multiverse
-          Architectures: amd64
-          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
-
-          Types: deb
-          URIs: http://ports.ubuntu.com/ubuntu-ports/
-          Suites: noble noble-updates noble-security
-          Components: main restricted universe multiverse
-          Architectures: arm64
-          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          sudo rm -rf /etc/apt/sources.list.d/*
+          sudo tee /etc/apt/sources.list > /dev/null <<'EOF'
+          deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ jammy main restricted universe multiverse
+          deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ jammy-updates main restricted universe multiverse
+          deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ jammy-security main restricted universe multiverse
+          deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ jammy main restricted universe multiverse
+          deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ jammy-updates main restricted universe multiverse
+          deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ jammy-security main restricted universe multiverse
           EOF
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -130,7 +135,10 @@ jobs:
             libc6-dev-arm64-cross \
             libwayland-dev:arm64 \
             libxkbcommon-dev:arm64 \
-            libfontconfig1-dev:arm64
+            libxkbcommon-x11-dev:arm64 \
+            libfontconfig1-dev:arm64 \
+            desktop-file-utils \
+            appstream
           {
             echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc"
             echo "CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc"
@@ -162,9 +170,13 @@ jobs:
 
       - name: Run unit and integration tests
         if: matrix.run_tests
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
         run: cargo test --locked --target ${{ matrix.target }}
 
       - name: Build release binary
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
         run: cargo build --release --locked --target ${{ matrix.target }}
 
       - name: Stage renamed release binary
@@ -178,10 +190,107 @@ jobs:
           ls -lh "dist/${{ steps.meta.outputs.asset_name }}"
 
       - name: Upload build artifact
+        if: matrix.os_label == 'Windows'
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.meta.outputs.asset_name }}
           path: dist/${{ steps.meta.outputs.asset_name }}
+          if-no-files-found: error
+          retention-days: 5
+
+      - name: Build macOS App & DMG
+        if: matrix.os_label == 'macOS'
+        shell: bash
+        run: |
+          app_name="RustDLNA"
+          appdir="${app_name}.app"
+          bundle_version="${{ steps.meta.outputs.tag }}"
+          bundle_version="${bundle_version#v}"
+
+          rm -rf "${appdir}" dmg_staging "${app_name}.iconset"
+          mkdir -p "${appdir}/Contents/MacOS" "${appdir}/Contents/Resources" dmg_staging
+
+          cp "dist/${{ steps.meta.outputs.asset_name }}" "${appdir}/Contents/MacOS/rustdlna"
+          chmod +x "${appdir}/Contents/MacOS/rustdlna"
+
+          mkdir -p "${app_name}.iconset"
+          sips -z 16 16     assets/icon-256.png --out "${app_name}.iconset/icon_16x16.png" >/dev/null
+          sips -z 32 32     assets/icon-256.png --out "${app_name}.iconset/icon_16x16@2x.png" >/dev/null
+          sips -z 32 32     assets/icon-256.png --out "${app_name}.iconset/icon_32x32.png" >/dev/null
+          sips -z 64 64     assets/icon-256.png --out "${app_name}.iconset/icon_32x32@2x.png" >/dev/null
+          sips -z 128 128   assets/icon-256.png --out "${app_name}.iconset/icon_128x128.png" >/dev/null
+          sips -z 256 256   assets/icon-256.png --out "${app_name}.iconset/icon_128x128@2x.png" >/dev/null
+          sips -z 256 256   assets/icon-256.png --out "${app_name}.iconset/icon_256x256.png" >/dev/null
+          sips -z 512 512   assets/icon-256.png --out "${app_name}.iconset/icon_256x256@2x.png" >/dev/null
+          sips -z 512 512   assets/icon-256.png --out "${app_name}.iconset/icon_512x512.png" >/dev/null
+          sips -z 1024 1024 assets/icon-256.png --out "${app_name}.iconset/icon_512x512@2x.png" >/dev/null
+          iconutil -c icns "${app_name}.iconset" -o "${appdir}/Contents/Resources/AppIcon.icns"
+          rm -rf "${app_name}.iconset"
+
+          cat > "${appdir}/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>en</string>
+            <key>CFBundleDisplayName</key>
+            <string>RustDLNA</string>
+            <key>CFBundleExecutable</key>
+            <string>rustdlna</string>
+            <key>CFBundleIconFile</key>
+            <string>AppIcon</string>
+            <key>CFBundleIdentifier</key>
+            <string>io.github.omwardhanm.rustdlna</string>
+            <key>CFBundleInfoDictionaryVersion</key>
+            <string>6.0</string>
+            <key>CFBundleName</key>
+            <string>RustDLNA</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>${bundle_version}</string>
+            <key>CFBundleVersion</key>
+            <string>${bundle_version}</string>
+            <key>LSApplicationCategoryType</key>
+            <string>public.app-category.video</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>11.0</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+            <key>NSLocalNetworkUsageDescription</key>
+            <string>RustDLNA uses your local network to advertise the DLNA media server and stream local media to devices on your LAN.</string>
+          </dict>
+          </plist>
+          EOF
+          plutil -lint "${appdir}/Contents/Info.plist"
+
+          codesign --force --deep --sign - "${appdir}"
+          codesign --verify --deep --strict --verbose=2 "${appdir}"
+
+          cp -R "${appdir}" "dmg_staging/${appdir}"
+          ln -s /Applications "dmg_staging/Applications"
+
+          sync
+          for attempt in 1 2 3 4 5; do
+            if hdiutil create -volname "RustDLNA" -srcfolder dmg_staging -ov -format UDZO "dist/${{ steps.meta.outputs.dmg_name }}"; then
+              break
+            fi
+            if [[ "$attempt" -eq 5 ]]; then
+              exit 1
+            fi
+            echo "hdiutil create failed (attempt ${attempt}/5), retrying..."
+            sleep $((attempt * 5))
+          done
+          hdiutil verify "dist/${{ steps.meta.outputs.dmg_name }}"
+          ls -lh "dist/${{ steps.meta.outputs.dmg_name }}"
+
+      - name: Upload macOS DMG artifact
+        if: matrix.os_label == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.meta.outputs.dmg_name }}
+          path: dist/${{ steps.meta.outputs.dmg_name }}
           if-no-files-found: error
           retention-days: 5
 
@@ -193,45 +302,122 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           appdir="RustDLNA.AppDir"
-          mkdir -p "${appdir}/usr/bin"
+          mkdir -p "${appdir}/usr/bin" "${appdir}/usr/lib" \
+            "${appdir}/usr/share/applications" \
+            "${appdir}/usr/share/icons/hicolor/256x256/apps" \
+            "${appdir}/usr/share/metainfo"
           cp "dist/${{ steps.meta.outputs.asset_name }}" "${appdir}/usr/bin/rustdlna"
           chmod +x "${appdir}/usr/bin/rustdlna"
-          ln -sf usr/bin/rustdlna "${appdir}/AppRun"
-          cp assets/icon.png "${appdir}/rustdlna.png"
-          ln -sf rustdlna.png "${appdir}/.DirIcon"
-          cat > "${appdir}/rustdlna.desktop" <<'EOF'
-          [Desktop Entry]
-          Type=Application
-          Name=RustDLNA
-          GenericName=DLNA Media Server
-          Comment=Lightweight, portable DLNA Media Server
-          Exec=rustdlna
-          Icon=rustdlna
-          Categories=AudioVideo;
-          StartupWMClass=rustdlna
-          Terminal=false
+
+          if [[ "${{ matrix.arch_label }}" == "aarch64" ]]; then
+            libdir="/usr/lib/aarch64-linux-gnu"
+          else
+            libdir="/usr/lib/x86_64-linux-gnu"
+          fi
+          for soname in libxkbcommon-x11.so.0 libxkbcommon.so.0 libxcb-xkb.so.1; do
+            cp -L "${libdir}/${soname}" "${appdir}/usr/lib/${soname}"
+          done
+          ln -sf libxkbcommon-x11.so.0 "${appdir}/usr/lib/libxkbcommon-x11.so"
+          ln -sf libxkbcommon.so.0 "${appdir}/usr/lib/libxkbcommon.so"
+          ls -la "${appdir}/usr/lib"
+
+          cat > "${appdir}/AppRun" <<'EOF'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+${LD_LIBRARY_PATH}:}${HERE}/usr/lib"
+          exec "${HERE}/usr/bin/rustdlna" "$@"
           EOF
+          chmod +x "${appdir}/AppRun"
+
+          cp assets/icon-256.png "${appdir}/io.github.omwardhanm.rustdlna.png"
+          cp assets/icon-256.png "${appdir}/usr/share/icons/hicolor/256x256/apps/io.github.omwardhanm.rustdlna.png"
+          ln -sf io.github.omwardhanm.rustdlna.png "${appdir}/.DirIcon"
+          cp packaging/linux/io.github.omwardhanm.rustdlna.desktop "${appdir}/usr/share/applications/io.github.omwardhanm.rustdlna.desktop"
+          ln -sf usr/share/applications/io.github.omwardhanm.rustdlna.desktop "${appdir}/io.github.omwardhanm.rustdlna.desktop"
+          cp packaging/linux/io.github.omwardhanm.rustdlna.metainfo.xml "${appdir}/usr/share/metainfo/io.github.omwardhanm.rustdlna.appdata.xml"
+
+          desktop-file-validate "${appdir}/usr/share/applications/io.github.omwardhanm.rustdlna.desktop"
+          if appstreamcli validate --no-net "${appdir}/usr/share/metainfo/io.github.omwardhanm.rustdlna.appdata.xml"; then
+            appstream_flag=""
+          else
+            echo "Note: ubuntu-22.04 appstreamcli is older than AppStream 1.0 schema; skipping appimagetool AppStream check (validated strictly in build-flatpak)."
+            appstream_flag="--no-appstream"
+          fi
 
           curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool
           curl -fsSL -o "runtime-${{ matrix.arch_label }}" "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${{ matrix.arch_label }}"
-          ./appimagetool --no-appstream --runtime-file "runtime-${{ matrix.arch_label }}" "${appdir}" "dist/${{ steps.meta.outputs.asset_name }}.AppImage"
-          chmod +x "dist/${{ steps.meta.outputs.asset_name }}.AppImage"
-          ls -lh "dist/${{ steps.meta.outputs.asset_name }}.AppImage"
+          ./appimagetool ${appstream_flag} --runtime-file "runtime-${{ matrix.arch_label }}" "${appdir}" "dist/${{ steps.meta.outputs.appimage_name }}"
+          chmod +x "dist/${{ steps.meta.outputs.appimage_name }}"
+          ls -lh "dist/${{ steps.meta.outputs.appimage_name }}"
 
       - name: Upload Linux AppImage artifact
         if: matrix.os_label == 'Linux'
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.meta.outputs.asset_name }}.AppImage
-          path: dist/${{ steps.meta.outputs.asset_name }}.AppImage
+          name: ${{ steps.meta.outputs.appimage_name }}
+          path: dist/${{ steps.meta.outputs.appimage_name }}
           if-no-files-found: error
           retention-days: 5
 
+  build-flatpak:
+    name: Build Flatpak (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Resolve Flatpak bundle name
+        id: meta
+        shell: bash
+        run: |
+          raw_tag="${{ inputs.tag || github.ref_name }}"
+          if [[ "$raw_tag" == v* ]]; then
+            tag="$raw_tag"
+          else
+            tag="v${raw_tag}"
+          fi
+          echo "flatpak_name=RustDLNA_${tag}_Linux_${{ matrix.arch }}.flatpak" >> "$GITHUB_OUTPUT"
+
+      - name: Build and bundle Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: packaging/flatpak/io.github.omwardhanm.rustdlna.yml
+          bundle: ${{ steps.meta.outputs.flatpak_name }}
+          artifact-name: ${{ steps.meta.outputs.flatpak_name }}
+          arch: ${{ matrix.arch }}
+          repo-dir: repo
+          cache: true
+          cache-key: flatpak-builder-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'packaging/flatpak/io.github.omwardhanm.rustdlna.yml') }}
+
+      - name: Validate Flatpak repo and AppStream metadata
+        shell: bash
+        run: |
+          desktop-file-validate packaging/linux/io.github.omwardhanm.rustdlna.desktop
+          if command -v flatpak-builder-lint >/dev/null 2>&1; then
+            flatpak-builder-lint appstream packaging/linux/io.github.omwardhanm.rustdlna.metainfo.xml
+            flatpak-builder-lint repo repo || echo "Note: repo lint reported Flathub policy hints (such as host:ro review notice)."
+          else
+            appstreamcli validate --no-net packaging/linux/io.github.omwardhanm.rustdlna.metainfo.xml
+          fi
+
   release:
     name: Publish GitHub Release
-    needs: build
+    needs: [build, build-flatpak]
     runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
     permissions:
       contents: write
     steps:
@@ -254,11 +440,12 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Verify release assets
+      - name: Verify release assets & generate checksums
         shell: bash
         run: |
-          ls -lh release-assets
-          sha256sum release-assets/*
+          cd release-assets
+          ls -lh RustDLNA_*
+          sha256sum RustDLNA_* | tee SHA256SUMS.txt
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
@@ -268,7 +455,9 @@ jobs:
           name: RustDLNA ${{ steps.meta.outputs.tag }}
           draft: ${{ inputs.draft == true }}
           generate_release_notes: true
-          files: release-assets/RustDLNA_*
+          files: |
+            release-assets/RustDLNA_*
+            release-assets/SHA256SUMS.txt
 
   publish-crates-io:
     name: Publish to crates.io
@@ -306,7 +495,10 @@ jobs:
             pkg-config \
             libwayland-dev \
             libxkbcommon-dev \
-            libfontconfig1-dev
+            libxkbcommon-x11-dev \
+            libfontconfig1-dev \
+            desktop-file-utils \
+            appstream
 
       - name: Install Rust toolchain
         if: steps.check.outputs.already_published == 'false'
@@ -319,3 +511,42 @@ jobs:
       - name: Publish crate
         if: steps.check.outputs.already_published == 'false'
         run: cargo publish --locked
+
+  publish-winget:
+    name: Update WinGet package
+    needs: release
+    if: ${{ inputs.draft != true }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check WinGet token and upstream manifest
+        id: check
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -z "$WINGET_TOKEN" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "WINGET_TOKEN secret is not configured; skipping WinGet update."
+            exit 0
+          fi
+          status=$(curl -s -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/o/omwardhan/RustDLNA")
+          if [[ "$status" != "200" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "omwardhan.RustDLNA is not merged in microsoft/winget-pkgs yet (HTTP ${status}); skipping."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Submit updated WinGet manifests
+        if: steps.check.outputs.ready == 'true'
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: omwardhan.RustDLNA
+          installers-regex: '^RustDLNA_.*_Windows_.*\.exe$'
+          release-tag: ${{ needs.release.outputs.tag }}
+          token: ${{ secrets.WINGET_TOKEN }}

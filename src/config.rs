@@ -79,8 +79,8 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
-    /// Resolves config path: uses `rustdlna.json` beside the executable (or `.AppImage` file)
-    /// if it exists (portable mode), otherwise falls back to the OS user config directory.
+    /// Resolves config path: uses `rustdlna.json` beside the executable, `.AppImage`,
+    /// or macOS `.app` bundle if it exists (portable mode), otherwise falls back to the OS user config directory.
     pub fn resolve_config_path() -> PathBuf {
         let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
         let exe = std::env::current_exe().ok();
@@ -88,12 +88,18 @@ impl AppConfig {
     }
 
     fn resolve_config_path_from(appimage_path: Option<&Path>, exe_path: Option<&Path>) -> PathBuf {
-        for candidate in [appimage_path, exe_path].into_iter().flatten() {
-            if let Some(dir) = candidate.parent() {
-                let portable_path = dir.join(PORTABLE_CONFIG_FILE);
-                if portable_path.exists() {
-                    return portable_path;
-                }
+        let bundle_parent = exe_path.and_then(macos_bundle_parent_dir);
+        for candidate in [
+            appimage_path.and_then(Path::parent),
+            exe_path.and_then(Path::parent),
+            bundle_parent,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            let portable_path = candidate.join(PORTABLE_CONFIG_FILE);
+            if portable_path.exists() {
+                return portable_path;
             }
         }
 
@@ -217,6 +223,22 @@ fn hostname_or_default() -> String {
     "Desktop".to_string()
 }
 
+fn macos_bundle_parent_dir(exe_path: &Path) -> Option<&Path> {
+    let macos_dir = exe_path.parent()?;
+    if macos_dir.file_name() != Some(std::ffi::OsStr::new("MacOS")) {
+        return None;
+    }
+    let contents_dir = macos_dir.parent()?;
+    if contents_dir.file_name() != Some(std::ffi::OsStr::new("Contents")) {
+        return None;
+    }
+    let bundle_dir = contents_dir.parent()?;
+    let is_app = bundle_dir
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("app"));
+    is_app.then(|| bundle_dir.parent()).flatten()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,5 +292,18 @@ mod tests {
             portable_cfg
         );
         let _ = fs::remove_dir_all(&appimage_dir);
+
+        let mac_usb_dir =
+            std::env::temp_dir().join(format!("rustdlna_macos_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&mac_usb_dir);
+        let fake_mac_exe = mac_usb_dir.join("RustDLNA.app/Contents/MacOS/rustdlna");
+        fs::create_dir_all(fake_mac_exe.parent().unwrap()).unwrap();
+        let mac_portable_cfg = mac_usb_dir.join(PORTABLE_CONFIG_FILE);
+        fs::write(&mac_portable_cfg, "{}").unwrap();
+        assert_eq!(
+            AppConfig::resolve_config_path_from(None, Some(&fake_mac_exe)),
+            mac_portable_cfg
+        );
+        let _ = fs::remove_dir_all(&mac_usb_dir);
     }
 }
