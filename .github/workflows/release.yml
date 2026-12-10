@@ -16,6 +16,11 @@ on:
         required: false
         type: boolean
         default: false
+      msstore_only:
+        description: 'Build Microsoft Store .msixbundle artifact only (skip GitHub Release / crates.io / WinGet / Flatpak)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,6 +54,7 @@ jobs:
             run_lints: false
           - os_label: Windows
             arch_label: x86_64
+            msix_arch: x64
             runs_on: windows-latest
             target: x86_64-pc-windows-msvc
             ext: '.exe'
@@ -57,6 +63,7 @@ jobs:
             run_lints: false
           - os_label: Windows
             arch_label: aarch64
+            msix_arch: arm64
             runs_on: windows-latest
             target: aarch64-pc-windows-msvc
             ext: '.exe'
@@ -97,10 +104,12 @@ jobs:
           asset_name="RustDLNA_${tag}_${{ matrix.os_label }}_${{ matrix.arch_label }}${{ matrix.ext }}"
           appimage_name="RustDLNA_${tag}_${{ matrix.arch_label }}.AppImage"
           dmg_name="RustDLNA_${tag}_macOS_${{ matrix.arch_label }}.dmg"
+          msix_name="RustDLNA_${tag}_Windows_${{ matrix.msix_arch }}.msix"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "asset_name=${asset_name}" >> "$GITHUB_OUTPUT"
           echo "appimage_name=${appimage_name}" >> "$GITHUB_OUTPUT"
           echo "dmg_name=${dmg_name}" >> "$GITHUB_OUTPUT"
+          echo "msix_name=${msix_name}" >> "$GITHUB_OUTPUT"
 
       - name: Install Linux native dependencies
         if: matrix.os_label == 'Linux' && matrix.target == 'x86_64-unknown-linux-gnu'
@@ -195,6 +204,26 @@ jobs:
         with:
           name: ${{ steps.meta.outputs.asset_name }}
           path: dist/${{ steps.meta.outputs.asset_name }}
+          if-no-files-found: error
+          retention-days: 5
+
+      - name: Build Microsoft Store MSIX
+        if: matrix.os_label == 'Windows'
+        shell: pwsh
+        run: |
+          ./packaging/windows/msix/build-msix.ps1 `
+            -Mode pack `
+            -BinaryPath "dist/${{ steps.meta.outputs.asset_name }}" `
+            -Arch "${{ matrix.msix_arch }}" `
+            -Tag "${{ steps.meta.outputs.tag }}" `
+            -OutFile "dist/${{ steps.meta.outputs.msix_name }}"
+
+      - name: Upload Store MSIX artifact
+        if: matrix.os_label == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: msstore-msix-${{ matrix.msix_arch }}
+          path: dist/${{ steps.meta.outputs.msix_name }}
           if-no-files-found: error
           retention-days: 5
 
@@ -362,6 +391,7 @@ jobs:
 
   build-flatpak:
     name: Build Flatpak (${{ matrix.arch }})
+    if: ${{ inputs.msstore_only != true }}
     runs-on: ${{ matrix.runner }}
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
@@ -452,6 +482,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [build, build-flatpak]
+    if: ${{ inputs.msstore_only != true }}
     runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
@@ -590,3 +621,103 @@ jobs:
           installers-regex: '^RustDLNA_.*_Windows_.*\.exe$'
           release-tag: ${{ needs.release.outputs.tag }}
           token: ${{ secrets.WINGET_TOKEN }}
+
+  build-msstore-bundle:
+    name: Build Microsoft Store MSIX Bundle
+    needs: build
+    runs-on: windows-latest
+    outputs:
+      bundle_name: ${{ steps.meta.outputs.bundle_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Resolve MSIX bundle name
+        id: meta
+        shell: bash
+        run: |
+          raw_tag="${{ inputs.tag || github.ref_name }}"
+          if [[ "$raw_tag" == v* ]]; then
+            tag="$raw_tag"
+          else
+            tag="v${raw_tag}"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "bundle_name=RustDLNA_${tag}_Windows.msixbundle" >> "$GITHUB_OUTPUT"
+
+      - name: Download per-architecture MSIX packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: msstore-msix-*
+          path: msix-inputs
+          merge-multiple: true
+
+      - name: Build combined MSIX bundle
+        shell: pwsh
+        run: |
+          ./packaging/windows/msix/build-msix.ps1 `
+            -Mode bundle `
+            -InputDir "msix-inputs" `
+            -Tag "${{ steps.meta.outputs.tag }}" `
+            -OutFile "dist/${{ steps.meta.outputs.bundle_name }}"
+          Get-Item "dist/${{ steps.meta.outputs.bundle_name }}" | Format-List Name, Length
+
+      - name: Upload Microsoft Store MSIX bundle artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: msstore-msixbundle
+          path: dist/${{ steps.meta.outputs.bundle_name }}
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-msstore:
+    name: Publish to Microsoft Store
+    needs: [release, build-msstore-bundle]
+    if: ${{ inputs.draft != true && inputs.msstore_only != true }}
+    runs-on: windows-latest
+    steps:
+      - name: Check Microsoft Store API secrets
+        id: check
+        shell: pwsh
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:AZURE_AD_TENANT_ID) -or
+              [string]::IsNullOrWhiteSpace($env:SELLER_ID) -or
+              [string]::IsNullOrWhiteSpace($env:AZURE_AD_APPLICATION_CLIENT_ID) -or
+              [string]::IsNullOrWhiteSpace($env:AZURE_AD_APPLICATION_SECRET)) {
+            "ready=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "Microsoft Store Entra ID secrets are not configured yet; skipping automated Partner Center upload."
+            exit 0
+          }
+          "ready=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Download Microsoft Store MSIX bundle
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: msstore-msixbundle
+          path: dist
+
+      - name: Setup Microsoft Store CLI
+        if: steps.check.outputs.ready == 'true'
+        uses: microsoft/microsoft-store-apppublisher@v1.4
+
+      - name: Configure and publish to Microsoft Store
+        if: steps.check.outputs.ready == 'true'
+        shell: pwsh
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          msstore reconfigure `
+            --tenantId $env:AZURE_AD_TENANT_ID `
+            --sellerId $env:SELLER_ID `
+            --clientId $env:AZURE_AD_APPLICATION_CLIENT_ID `
+            --clientSecret $env:AZURE_AD_APPLICATION_SECRET
+          msstore publish "dist/${{ needs.build-msstore-bundle.outputs.bundle_name }}" -id 9PBBFPNNFBZM
