@@ -1,4 +1,4 @@
-# RustDLNA
+# <img src="https://raw.githubusercontent.com/omwardhanM/RustDLNA/refs/heads/main/assets/icon.png" width="40" height="40" align="left" /> RustDLNA
 
 [![GitHub Release](https://img.shields.io/github/v/release/omwardhanM/RustDLNA?label=GitHub%20Release)](https://github.com/omwardhanM/RustDLNA/releases)
 [![crates.io](https://img.shields.io/crates/v/rustdlna?label=crates.io)](https://crates.io/crates/rustdlna)
