@@ -4,6 +4,7 @@ mod config;
 mod dlna;
 mod gui;
 mod http;
+mod instance;
 mod library;
 mod state;
 
@@ -11,6 +12,7 @@ use crate::config::AppConfig;
 use crate::dlna::DlnaManager;
 use crate::gui::RustDlnaApp;
 use crate::http::APP_ICON_PNG;
+use crate::instance::SingleInstance;
 use crate::state::Telemetry;
 use eframe::egui;
 use std::sync::Arc;
@@ -48,6 +50,11 @@ fn main() -> eframe::Result<()> {
         return Ok(());
     }
 
+    let telemetry = Telemetry::new();
+    let Some(single_instance) = SingleInstance::acquire(telemetry.clone()) else {
+        return Ok(());
+    };
+
     let runtime = Arc::new(
         tokio::runtime::Builder::new_multi_thread()
             .enable_all()
@@ -57,7 +64,6 @@ fn main() -> eframe::Result<()> {
     );
 
     let (config, config_path) = AppConfig::load_or_default();
-    let telemetry = Telemetry::new();
     let dlna = DlnaManager::new(runtime, telemetry);
 
     let mut viewport = egui::ViewportBuilder::default()
@@ -65,6 +71,11 @@ fn main() -> eframe::Result<()> {
         .with_decorations(false)
         .with_inner_size([580.0, 620.0])
         .with_min_inner_size([480.0, 460.0]);
+
+    #[cfg(target_os = "linux")]
+    {
+        viewport = viewport.with_transparent(true);
+    }
 
     if let Some(icon) = load_window_icon() {
         viewport = viewport.with_icon(Arc::new(icon));
@@ -92,7 +103,15 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "RustDLNA",
         options,
-        Box::new(move |cc| Ok(Box::new(RustDlnaApp::new(cc, config, config_path, dlna)))),
+        Box::new(move |cc| {
+            Ok(Box::new(RustDlnaApp::new(
+                cc,
+                config,
+                config_path,
+                dlna,
+                single_instance,
+            )))
+        }),
     )
 }
 

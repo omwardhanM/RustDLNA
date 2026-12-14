@@ -146,24 +146,25 @@ impl DlnaManager {
         let ips: Vec<Ipv4Addr> = interfaces.iter().map(|i| i.ip).collect();
         let desired_port = config.http_port;
 
-        let bind_result = self.runtime.block_on(async {
-            TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], desired_port))).await
-        });
+        let bind_result = self.runtime.block_on(bind_http_listener_at(
+            Ipv4Addr::UNSPECIFIED,
+            desired_port,
+            config.manual_port,
+        ));
 
-        let listener = match bind_result {
-            Ok(l) => l,
-            Err(err) => {
-                self.telemetry.set_error(Some(format!(
-                    "Could not bind HTTP port {desired_port}: {err}"
-                )));
+        let (listener, bound_port) = match bind_result {
+            Ok(bound) => bound,
+            Err(err_msg) => {
+                self.telemetry.set_error(Some(err_msg));
                 return;
             }
         };
 
-        let bound_port = listener
-            .local_addr()
-            .map(|a| a.port())
-            .unwrap_or(desired_port);
+        if bound_port != desired_port {
+            self.telemetry.log(format!(
+                "Port {desired_port} is in use; switched to port {bound_port}."
+            ));
+        }
 
         if let Ok(mut port_guard) = self.telemetry.bound_port.write() {
             *port_guard = bound_port;
@@ -297,5 +298,76 @@ impl Drop for DlnaManager {
         if let Ok(mut watcher) = self.watcher.lock() {
             let _ = watcher.take();
         }
+    }
+}
+
+async fn bind_http_listener_at(
+    ip: Ipv4Addr,
+    desired_port: u16,
+    manual_port: bool,
+) -> Result<(TcpListener, u16), String> {
+    if manual_port {
+        return match TcpListener::bind(SocketAddr::from((ip, desired_port))).await {
+            Ok(listener) => {
+                let bound_port = listener
+                    .local_addr()
+                    .map(|a| a.port())
+                    .unwrap_or(desired_port);
+                Ok((listener, bound_port))
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::AddrInUse => {
+                Err(format!("Port {desired_port} is in use."))
+            }
+            Err(err) => Err(format!("Could not bind HTTP port {desired_port}: {err}")),
+        };
+    }
+
+    let max_port = desired_port.saturating_add(100);
+    for port in desired_port..=max_port {
+        match TcpListener::bind(SocketAddr::from((ip, port))).await {
+            Ok(listener) => {
+                let bound_port = listener.local_addr().map(|a| a.port()).unwrap_or(port);
+                return Ok((listener, bound_port));
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::AddrInUse => continue,
+            Err(err) => return Err(format!("Could not bind HTTP port {port}: {err}")),
+        }
+    }
+
+    Err(format!("Ports {desired_port}-{max_port} are in use."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bind_http_listener_at;
+    use std::net::{Ipv4Addr, SocketAddr};
+    use tokio::net::TcpListener;
+
+    #[test]
+    fn port_fallback_and_manual_port_conflict() {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+
+        rt.block_on(async {
+            let occupied = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0)))
+                .await
+                .unwrap();
+            let base_port = occupied.local_addr().unwrap().port();
+
+            // Manual port must not fall back and should report port in use
+            let manual_err = bind_http_listener_at(Ipv4Addr::LOCALHOST, base_port, true)
+                .await
+                .unwrap_err();
+            assert_eq!(manual_err, format!("Port {base_port} is in use."));
+
+            // Auto port switches to next available port when desired port is busy
+            let (_listener, fallback_port) =
+                bind_http_listener_at(Ipv4Addr::LOCALHOST, base_port, false)
+                    .await
+                    .unwrap();
+            assert!(fallback_port > base_port);
+        });
     }
 }

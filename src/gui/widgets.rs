@@ -24,8 +24,14 @@ pub enum BadgeTone {
 /// Paints CipherUI's subtle 20px micro-dot grid onto the canvas background.
 pub fn paint_dot_grid(painter: &egui::Painter, rect: Rect, p: &Palette) {
     let spacing = 20.0;
-    let start_x = (rect.min.x / spacing).floor() * spacing + 10.0;
-    let start_y = (rect.min.y / spacing).floor() * spacing + 10.0;
+    let mut start_x = (rect.min.x / spacing).floor() * spacing + 10.0;
+    if start_x < rect.min.x {
+        start_x += spacing;
+    }
+    let mut start_y = (rect.min.y / spacing).floor() * spacing + 10.0;
+    if start_y < rect.min.y {
+        start_y += spacing;
+    }
     let mut y = start_y;
     while y <= rect.max.y {
         let mut x = start_x;
@@ -49,7 +55,10 @@ pub fn surface_card<R>(
         .stroke(Stroke::new(1.0, p.border_default))
         .inner_margin(Margin::symmetric(14, 12));
 
-    let resp = frame.show(ui, add_contents);
+    let resp = frame.show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        add_contents(ui)
+    });
     paint_bevel_edges(
         ui.painter(),
         resp.response.rect,
@@ -296,7 +305,7 @@ enum WindowButtonKind {
 
 /// Custom CipherUI-styled borderless window title bar with drag, double-click maximize,
 /// and chiseled Minimize / Maximize / Close buttons.
-pub fn window_titlebar(ui: &mut egui::Ui, p: &Palette) {
+pub fn window_titlebar(ui: &mut egui::Ui, p: &Palette, top_corner_radius: u8) {
     let ctx = ui.ctx().clone();
     let is_maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
 
@@ -305,6 +314,12 @@ pub fn window_titlebar(ui: &mut egui::Ui, p: &Palette) {
         .frame(
             egui::Frame::NONE
                 .fill(p.bg_subtle)
+                .corner_radius(CornerRadius {
+                    nw: top_corner_radius,
+                    ne: top_corner_radius,
+                    sw: 0,
+                    se: 0,
+                })
                 .inner_margin(Margin::symmetric(12, 5)),
         )
         .show_separator_line(false)

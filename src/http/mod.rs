@@ -487,7 +487,7 @@ mod tests {
         }
 
         // Initial byte-0 Range request (like VLC) logs "Streaming ...", whereas 100-199 seek did not.
-        assert!(state.telemetry.recent_logs().is_empty());
+        assert!(state.telemetry.recent_log_lines().1.is_empty());
         let mut play_stream = tokio::net::TcpStream::connect(("127.0.0.1", port))
             .await
             .unwrap();
@@ -497,14 +497,10 @@ mod tests {
         play_stream.write_all(play_req.as_bytes()).await.unwrap();
         let mut play_resp = Vec::new();
         play_stream.read_to_end(&mut play_resp).await.unwrap();
+        let (_, log_lines) = state.telemetry.recent_log_lines();
         assert!(
-            state
-                .telemetry
-                .recent_logs()
-                .iter()
-                .any(|l| l.message.contains("Streaming \"Demo\"")),
-            "{:?}",
-            state.telemetry.recent_logs()
+            log_lines.iter().any(|l| l.contains("Streaming \"Demo\"")),
+            "{log_lines:?}",
         );
 
         // Deleted file on disk still returns 404 without bogus media headers

@@ -52,7 +52,7 @@ Prebuilt packages are published on the [Microsoft Store](https://apps.microsoft.
 
 | Platform | Package / Method | Install / Download |
 | --- | --- | --- |
-| **Windows** *(x64, ARM64)* | **Microsoft Store / WinGet** *(Recommended)* | `winget install rustdlna` or [Microsoft Store](https://apps.microsoft.com/detail/9pbbfpnnfbzm) |
+| **Windows** *(x64, ARM64)* | **Microsoft Store / WinGet** | `winget install rustdlna` or [Microsoft Store](https://apps.microsoft.com/detail/9pbbfpnnfbzm) |
 | **Windows** *(x64, ARM64)* | **Portable `.exe`** | [`RustDLNA_<version>_Windows_*.exe`](https://github.com/omwardhanM/RustDLNA/releases) |
 | **macOS** *(Apple Silicon, Intel)* | **`.dmg` Disk Image** | [`RustDLNA_<version>_macOS_*.dmg`](https://github.com/omwardhanM/RustDLNA/releases) |
 | **Linux** *(x86_64, ARM64)* | **AppImage** | [`RustDLNA_<version>_*.AppImage`](https://github.com/omwardhanM/RustDLNA/releases) |

@@ -97,6 +97,10 @@ impl TrayController {
         self.tray_icon.is_some()
     }
 
+    pub fn shutdown(&mut self) {
+        self.tray_icon = None;
+    }
+
     pub fn try_recv(&self) -> Option<TrayAction> {
         self.rx.try_recv().ok()
     }

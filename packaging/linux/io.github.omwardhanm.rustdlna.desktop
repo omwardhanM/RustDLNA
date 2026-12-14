@@ -7,5 +7,5 @@ Exec=rustdlna
 Icon=io.github.omwardhanm.rustdlna
 Categories=AudioVideo;
 Keywords=DLNA;UPnP;Media;Streaming;Server;
-StartupWMClass=rustdlna
+StartupWMClass=io.github.omwardhanm.rustdlna
 Terminal=false

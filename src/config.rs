@@ -49,6 +49,7 @@ pub struct AppConfig {
     pub server_name: String,
     pub server_uuid: String,
     pub http_port: u16,
+    pub manual_port: bool,
     pub bind_interface: Option<String>,
     pub shared_entries: Vec<SharedEntry>,
     pub media_filters: MediaFilters,
@@ -56,6 +57,7 @@ pub struct AppConfig {
     pub auto_start_server: bool,
     pub prevent_sleep: bool,
     pub dark_mode: bool,
+    pub rounded_corners: bool,
     pub ui_scale: f32,
 }
 
@@ -66,6 +68,7 @@ impl Default for AppConfig {
             server_name: format!("RustDLNA ({host})"),
             server_uuid: Uuid::new_v4().to_string(),
             http_port: 8200,
+            manual_port: false,
             bind_interface: None,
             shared_entries: Vec::new(),
             media_filters: MediaFilters::default(),
@@ -73,6 +76,7 @@ impl Default for AppConfig {
             auto_start_server: true,
             prevent_sleep: false,
             dark_mode: false,
+            rounded_corners: true,
             ui_scale: 1.0,
         }
     }
@@ -113,27 +117,40 @@ impl AppConfig {
     pub fn load_or_default() -> (Self, PathBuf) {
         let path = Self::resolve_config_path();
         if let Ok(raw) = fs::read_to_string(&path)
-            && let Ok(mut cfg) = serde_json::from_str::<AppConfig>(&raw)
+            && let Ok(cfg) = Self::from_json_str(&raw)
         {
-            if Uuid::parse_str(&cfg.server_uuid).is_err() {
-                cfg.server_uuid = Uuid::new_v4().to_string();
-            }
-            if cfg.server_name.trim().is_empty() {
-                cfg.server_name = format!("RustDLNA ({})", hostname_or_default());
-            }
-            if cfg.http_port == 0 {
-                cfg.http_port = 8200;
-            }
-            if !cfg.ui_scale.is_finite() {
-                cfg.ui_scale = 1.0;
-            } else {
-                cfg.ui_scale = cfg.ui_scale.clamp(0.75, 1.75);
-            }
             return (cfg, path);
         }
 
         let cfg = Self::default();
         (cfg, path)
+    }
+
+    fn from_json_str(raw: &str) -> Result<Self, serde_json::Error> {
+        let mut cfg = serde_json::from_str::<AppConfig>(raw)?;
+        let has_manual_port = serde_json::from_str::<serde_json::Value>(raw)
+            .ok()
+            .and_then(|v| v.get("manual_port").cloned())
+            .is_some();
+
+        if Uuid::parse_str(&cfg.server_uuid).is_err() {
+            cfg.server_uuid = Uuid::new_v4().to_string();
+        }
+        if cfg.server_name.trim().is_empty() {
+            cfg.server_name = format!("RustDLNA ({})", hostname_or_default());
+        }
+        if cfg.http_port == 0 {
+            cfg.http_port = 8200;
+            cfg.manual_port = false;
+        } else if !has_manual_port && cfg.http_port != 8200 {
+            cfg.manual_port = true;
+        }
+        if !cfg.ui_scale.is_finite() {
+            cfg.ui_scale = 1.0;
+        } else {
+            cfg.ui_scale = cfg.ui_scale.clamp(0.75, 1.75);
+        }
+        Ok(cfg)
     }
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
@@ -259,16 +276,26 @@ mod tests {
         assert_eq!(parsed.server_uuid, cfg.server_uuid);
         assert_eq!(parsed.shared_entries, cfg.shared_entries);
         assert_eq!(parsed.http_port, 8200);
+        assert!(!parsed.manual_port);
         assert!(!parsed.dark_mode);
+        assert!(parsed.rounded_corners);
         assert!(!parsed.prevent_sleep);
         assert!((parsed.ui_scale - 1.0).abs() < f32::EPSILON);
 
-        // Missing `dark_mode` / `ui_scale` / `prevent_sleep` in older config files fall back to defaults
+        // Missing `dark_mode` / `ui_scale` / `prevent_sleep` / `manual_port` in older config files fall back to defaults
         let legacy: AppConfig =
-            serde_json::from_str(r#"{"server_name":"Old","http_port":8200}"#).expect("legacy");
+            AppConfig::from_json_str(r#"{"server_name":"Old","http_port":8200}"#).expect("legacy");
         assert!(!legacy.dark_mode);
+        assert!(legacy.rounded_corners);
+        assert!(!legacy.manual_port);
         assert!(!legacy.prevent_sleep);
         assert!((legacy.ui_scale - 1.0).abs() < f32::EPSILON);
+
+        // Older config with a custom non-default port treats it as manually configured
+        let legacy_custom =
+            AppConfig::from_json_str(r#"{"server_name":"Old","http_port":9000}"#).expect("custom");
+        assert_eq!(legacy_custom.http_port, 9000);
+        assert!(legacy_custom.manual_port);
 
         assert_eq!(
             strip_windows_verbatim_prefix(PathBuf::from(r"\\?\C:\Media\Movies")),

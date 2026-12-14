@@ -12,6 +12,7 @@ use crate::gui::widgets::{
     primary_button, secondary_button, segmented_tabs, small_secondary_button, small_success_button,
     static_tag, status_badge, success_button, surface_card, toggle_switch, window_titlebar,
 };
+use crate::instance::SingleInstance;
 use crate::library::ChildRef;
 use crate::library::mime::{MediaKind, PICKER_MEDIA_EXTENSIONS};
 use eframe::egui::{
@@ -58,6 +59,7 @@ pub struct RustDlnaApp {
     config: AppConfig,
     config_path: PathBuf,
     dlna: Arc<DlnaManager>,
+    single_instance: SingleInstance,
     tray: TrayController,
     hide_supported: bool,
     window_visible: bool,
@@ -67,7 +69,11 @@ pub struct RustDlnaApp {
     expanded_nodes: HashSet<String>,
     snapshot_rev: u64,
     cached_snapshot: Option<(u32, u64, Rc<LibraryViewSnapshot>)>,
+    cached_log_rev: u64,
+    cached_logs: Vec<String>,
+    last_log_prune: Instant,
     port_input: String,
+    port_edited: bool,
     interfaces: Vec<LanInterface>,
     settings_dirty: bool,
     copied_feedback: Option<(&'static str, Instant)>,
@@ -81,6 +87,7 @@ impl RustDlnaApp {
         mut config: AppConfig,
         config_path: PathBuf,
         dlna: Arc<DlnaManager>,
+        single_instance: SingleInstance,
     ) -> Self {
         let egui_ctx = cc.egui_ctx.clone();
         dlna.telemetry
@@ -110,6 +117,7 @@ impl RustDlnaApp {
             config,
             config_path,
             dlna,
+            single_instance,
             tray,
             hide_supported,
             window_visible: true,
@@ -119,7 +127,11 @@ impl RustDlnaApp {
             expanded_nodes: HashSet::new(),
             snapshot_rev: 0,
             cached_snapshot: None,
+            cached_log_rev: u64::MAX,
+            cached_logs: Vec::new(),
+            last_log_prune: Instant::now(),
             port_input,
+            port_edited: false,
             interfaces,
             settings_dirty: false,
             copied_feedback: None,
@@ -173,7 +185,33 @@ impl RustDlnaApp {
         }
     }
 
+    fn outer_corner_radius(&self, ctx: &egui::Context) -> u8 {
+        #[cfg(target_os = "linux")]
+        {
+            let is_maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+            if self.config.rounded_corners && !is_maximized {
+                15
+            } else {
+                0
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = ctx;
+            0
+        }
+    }
+
     fn handle_picker_and_tray(&mut self, ctx: &egui::Context) {
+        if self.single_instance.take_show_requested() {
+            if self.hide_supported {
+                self.window_visible = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+            }
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
+
         while let Ok(res) = self.picker_rx.try_recv() {
             match res {
                 PickerResult::Folders(paths) | PickerResult::Files(paths) => {
@@ -216,12 +254,16 @@ impl RustDlnaApp {
     }
 
     fn apply_port_input(&mut self) {
-        if let Ok(port) = self.port_input.trim().parse::<u16>()
-            && port >= 1024
-        {
-            self.config.http_port = port;
-        } else {
-            self.port_input = self.config.http_port.to_string();
+        if self.port_edited {
+            if let Ok(port) = self.port_input.trim().parse::<u16>()
+                && port >= 1024
+            {
+                self.config.http_port = port;
+                self.config.manual_port = true;
+            } else {
+                self.port_input = self.config.http_port.to_string();
+            }
+            self.port_edited = false;
         }
         self.save_config();
         self.settings_dirty = false;
@@ -879,12 +921,39 @@ impl RustDlnaApp {
                     ui.end_row();
 
                     ui.label(egui::RichText::new("HTTP Port").color(p.text_secondary));
-                    if ui
-                        .add(egui::TextEdit::singleline(&mut self.port_input).desired_width(90.0))
-                        .changed()
-                    {
-                        self.settings_dirty = true;
-                    }
+                    ui.horizontal(|ui| {
+                        if ui
+                            .add(
+                                egui::TextEdit::singleline(&mut self.port_input)
+                                    .desired_width(90.0),
+                            )
+                            .changed()
+                        {
+                            self.port_edited = true;
+                            self.settings_dirty = true;
+                        }
+                        if self.config.manual_port || self.port_edited {
+                            if small_secondary_button(ui, &p, "Auto").clicked() {
+                                self.config.http_port = 8200;
+                                self.config.manual_port = false;
+                                self.port_input = "8200".to_string();
+                                self.port_edited = false;
+                                self.settings_dirty = true;
+                                self.save_config();
+                            }
+                        } else if is_running
+                            && bound_port != 0
+                            && bound_port != self.config.http_port
+                        {
+                            static_tag(ui, &p, &format!("Using {bound_port}"));
+                        } else {
+                            ui.label(
+                                egui::RichText::new("Auto if in use")
+                                    .color(p.text_muted)
+                                    .small(),
+                            );
+                        }
+                    });
                     ui.end_row();
 
                     ui.label(egui::RichText::new("Network Interface").color(p.text_secondary));
@@ -1007,6 +1076,22 @@ impl RustDlnaApp {
                 );
             }
 
+            #[cfg(target_os = "linux")]
+            {
+                ui.add_space(4.0);
+                if toggle_switch(
+                    ui,
+                    &p,
+                    &mut self.config.rounded_corners,
+                    true,
+                    "Rounded window corners",
+                )
+                .changed()
+                {
+                    self.save_config();
+                }
+            }
+
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new("UI Scale").color(p.text_secondary));
@@ -1058,9 +1143,23 @@ impl RustDlnaApp {
     fn render_activity_tab(
         &mut self,
         ui: &mut egui::Ui,
+        ctx: &egui::Context,
         active_streams: &[crate::state::ActiveStream],
     ) {
         let p = self.palette;
+
+        let current_rev = self.dlna.telemetry.log_revision();
+        if current_rev != self.cached_log_rev
+            || self.last_log_prune.elapsed() >= Duration::from_secs(5)
+        {
+            let (rev, lines) = self.dlna.telemetry.recent_log_lines();
+            self.cached_log_rev = rev;
+            self.cached_logs = lines;
+            self.last_log_prune = Instant::now();
+        }
+        if !self.cached_logs.is_empty() {
+            ctx.request_repaint_after(Duration::from_secs(5));
+        }
 
         surface_card(ui, &p, |ui| {
             egui::Sides::new().height(24.0).show(
@@ -1123,16 +1222,34 @@ impl RustDlnaApp {
         });
 
         surface_card(ui, &p, |ui| {
-            ui.label(
-                egui::RichText::new("Activity Log")
-                    .strong()
-                    .size(15.0)
-                    .color(p.text_primary),
+            let mut clear_clicked = false;
+            egui::Sides::new().height(24.0).show(
+                ui,
+                |ui| {
+                    ui.label(
+                        egui::RichText::new("Activity Log")
+                            .strong()
+                            .size(15.0)
+                            .color(p.text_primary),
+                    );
+                },
+                |ui| {
+                    if !self.cached_logs.is_empty()
+                        && small_secondary_button(ui, &p, "Clear").clicked()
+                    {
+                        clear_clicked = true;
+                    }
+                },
             );
+            if clear_clicked {
+                self.dlna.telemetry.clear_logs();
+                self.cached_logs.clear();
+                self.cached_log_rev = self.dlna.telemetry.log_revision();
+                self.last_log_prune = Instant::now();
+            }
             ui.add_space(4.0);
 
-            let logs = self.dlna.telemetry.recent_logs();
-            let log_h = (ui.available_height() - 18.0).max(160.0);
+            let log_h = (ui.available_height() - 34.0).max(160.0);
             inset_panel(ui, &p, |ui| {
                 let inner_w = ui.available_width();
                 ui.set_max_width(inner_w);
@@ -1143,23 +1260,20 @@ impl RustDlnaApp {
                     .stick_to_bottom(true)
                     .show(ui, |ui| {
                         ui.set_max_width(ui.available_width());
-                        if logs.is_empty() {
+                        if self.cached_logs.is_empty() {
                             ui.label(
                                 egui::RichText::new("No activity logged yet.")
                                     .monospace()
                                     .color(p.text_muted),
                             );
                         } else {
-                            for entry in logs {
+                            for line in &self.cached_logs {
                                 ui.add(
                                     egui::Label::new(
-                                        egui::RichText::new(format!(
-                                            "[{}] {}",
-                                            entry.timestamp, entry.message
-                                        ))
-                                        .monospace()
-                                        .size(12.0)
-                                        .color(p.text_secondary),
+                                        egui::RichText::new(line)
+                                            .monospace()
+                                            .size(12.0)
+                                            .color(p.text_secondary),
                                     )
                                     .wrap(),
                                 );
@@ -1182,13 +1296,42 @@ impl RustDlnaApp {
         let mut copy_uuid_clicked = false;
 
         surface_card(ui, &p, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new("RustDLNA")
-                        .strong()
-                        .size(16.0)
-                        .color(p.text_primary),
+            let body_font = egui::TextStyle::Body.resolve(ui.style());
+            let mut col0_w = ui
+                .painter()
+                .layout_no_wrap(
+                    "RustDLNA".to_string(),
+                    FontId::proportional(16.0),
+                    p.text_primary,
+                )
+                .size()
+                .x
+                + 6.0;
+            for lbl in ["Platform", "Config File", "Server UUID", "Developer"] {
+                col0_w = col0_w.max(
+                    ui.painter()
+                        .layout_no_wrap(lbl.to_string(), body_font.clone(), p.text_muted)
+                        .size()
+                        .x,
                 );
+            }
+
+            let col_gap = 22.0;
+            ui.horizontal(|ui| {
+                let gap = (col_gap - ui.spacing().item_spacing.x).max(0.0);
+                ui.allocate_ui_with_layout(
+                    egui::vec2(col0_w, 22.0),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        ui.label(
+                            egui::RichText::new("RustDLNA")
+                                .strong()
+                                .size(16.0)
+                                .color(p.text_primary),
+                        );
+                    },
+                );
+                ui.add_space(gap);
                 static_tag(ui, &p, &format!("v{version}"));
                 static_tag(ui, &p, "MIT License");
             });
@@ -1203,7 +1346,8 @@ impl RustDlnaApp {
 
             egui::Grid::new("about_details_grid")
                 .num_columns(2)
-                .spacing([16.0, 8.0])
+                .min_col_width(col0_w)
+                .spacing([col_gap, 8.0])
                 .show(ui, |ui| {
                     ui.label(egui::RichText::new("Platform").color(p.text_muted));
                     ui.label(
@@ -1278,7 +1422,7 @@ impl RustDlnaApp {
                         );
                     ui.end_row();
 
-                    ui.label(egui::RichText::new("Author").color(p.text_muted));
+                    ui.label(egui::RichText::new("Developer").color(p.text_muted));
                     ui.label(
                         egui::RichText::new("Omwardhan Mishra")
                             .size(13.0)
@@ -1288,7 +1432,8 @@ impl RustDlnaApp {
                 });
 
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
+            let feedback_url = "https://github.com/omwardhanM/RustDLNA/issues/new";
+            ui.horizontal_wrapped(|ui| {
                 if secondary_button(ui, &p, "Open GitHub")
                     .on_hover_text(github_url)
                     .clicked()
@@ -1302,6 +1447,12 @@ impl RustDlnaApp {
                 };
                 if gh_btn {
                     self.trigger_copy(ctx, "github_url", github_url.to_string());
+                }
+                if secondary_button(ui, &p, "Submit Feedback")
+                    .on_hover_text(feedback_url)
+                    .clicked()
+                {
+                    ctx.open_url(egui::OpenUrl::new_tab(feedback_url));
                 }
             });
         });
@@ -1360,6 +1511,13 @@ impl eframe::App for RustDlnaApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
 
+        if self.active_tab != AppTab::Activity
+            && self.last_log_prune.elapsed() >= Duration::from_secs(30)
+        {
+            self.dlna.telemetry.prune_expired();
+            self.last_log_prune = Instant::now();
+        }
+
         self.tray.sync_status(
             is_running,
             bound_port,
@@ -1368,12 +1526,21 @@ impl eframe::App for RustDlnaApp {
         );
     }
 
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        #[cfg(target_os = "linux")]
+        if self.config.rounded_corners {
+            return [0.0, 0.0, 0.0, 0.0];
+        }
+        self.palette.bg_app.to_normalized_gamma_f32()
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let p = self.palette;
+        let outer_radius = self.outer_corner_radius(&ctx);
 
         handle_borderless_resize(&ctx);
-        window_titlebar(ui, &p);
+        window_titlebar(ui, &p, outer_radius);
 
         // Handle drag & drop of files or folders onto the window
         let dropped: Vec<PathBuf> = ctx.input(|i| {
@@ -1438,6 +1605,12 @@ impl eframe::App for RustDlnaApp {
 
         let panel_frame = egui::Frame::NONE
             .fill(p.bg_app)
+            .corner_radius(CornerRadius {
+                nw: 0,
+                ne: 0,
+                sw: outer_radius,
+                se: outer_radius,
+            })
             .inner_margin(Margin::same(16));
 
         egui::CentralPanel::default()
@@ -1457,6 +1630,7 @@ impl eframe::App for RustDlnaApp {
                                     .strong()
                                     .color(p.text_primary),
                             );
+                            ui.add_space(6.0);
 
                             if is_running {
                                 status_badge(ui, &p, BadgeTone::Success, "RUNNING", true);
@@ -1522,16 +1696,30 @@ impl eframe::App for RustDlnaApp {
                 }
 
                 // 4. Active Tab Content
-                match self.active_tab {
-                    AppTab::Library => {
-                        self.render_library_tab(ui, &ctx, &counts, active_streams.len());
-                    }
-                    AppTab::Settings => {
-                        self.render_settings_tab(ui, &ctx, is_running, bound_port, &active_ips);
-                    }
-                    AppTab::Activity => self.render_activity_tab(ui, &active_streams),
-                    AppTab::About => self.render_about_tab(ui, &ctx),
-                }
+                egui::ScrollArea::vertical()
+                    .id_salt(("tab_scroll", self.active_tab as u8))
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing.y = 10.0;
+                        match self.active_tab {
+                            AppTab::Library => {
+                                self.render_library_tab(ui, &ctx, &counts, active_streams.len());
+                            }
+                            AppTab::Settings => {
+                                self.render_settings_tab(
+                                    ui,
+                                    &ctx,
+                                    is_running,
+                                    bound_port,
+                                    &active_ips,
+                                );
+                            }
+                            AppTab::Activity => {
+                                self.render_activity_tab(ui, &ctx, &active_streams);
+                            }
+                            AppTab::About => self.render_about_tab(ui, &ctx),
+                        }
+                    });
             });
 
         // Subtle outer border around frameless window
@@ -1542,7 +1730,7 @@ impl eframe::App for RustDlnaApp {
         ))
         .rect_stroke(
             win_rect,
-            CornerRadius::ZERO,
+            CornerRadius::same(outer_radius),
             Stroke::new(1.0, p.border_strong),
             StrokeKind::Inside,
         );
@@ -1557,7 +1745,7 @@ impl eframe::App for RustDlnaApp {
             } else {
                 Color32::from_rgba_unmultiplied(247, 245, 242, 225)
             };
-            painter.rect_filled(win_rect, 0.0, scrim);
+            painter.rect_filled(win_rect, CornerRadius::same(outer_radius), scrim);
             let inner_rect = win_rect.shrink(20.0);
             painter.rect(
                 inner_rect,
@@ -1586,6 +1774,8 @@ impl eframe::App for RustDlnaApp {
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.dlna.stop();
+        self.tray.shutdown();
+        self.single_instance.shutdown();
     }
 }
 
