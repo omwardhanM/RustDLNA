@@ -122,7 +122,8 @@ jobs:
             libxkbcommon-x11-dev \
             libfontconfig1-dev \
             desktop-file-utils \
-            appstream
+            appstream \
+            zsync
 
       - name: Install Linux ARM64 cross-compile dependencies
         if: matrix.os_label == 'Linux' && matrix.target == 'aarch64-unknown-linux-gnu'
@@ -147,7 +148,8 @@ jobs:
             libxkbcommon-x11-dev:arm64 \
             libfontconfig1-dev:arm64 \
             desktop-file-utils \
-            appstream
+            appstream \
+            zsync
           {
             echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc"
             echo "CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc"
@@ -376,16 +378,23 @@ jobs:
           curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool
           curl -fsSL -o "runtime-${{ matrix.arch_label }}" "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${{ matrix.arch_label }}"
-          ./appimagetool ${appstream_flag} --runtime-file "runtime-${{ matrix.arch_label }}" "${appdir}" "dist/${{ steps.meta.outputs.appimage_name }}"
+          update_info="gh-releases-zsync|omwardhanM|RustDLNA|latest|RustDLNA_*_${{ matrix.arch_label }}.AppImage.zsync"
+          ./appimagetool ${appstream_flag} -u "${update_info}" --runtime-file "runtime-${{ matrix.arch_label }}" "${appdir}" "dist/${{ steps.meta.outputs.appimage_name }}"
           chmod +x "dist/${{ steps.meta.outputs.appimage_name }}"
-          ls -lh "dist/${{ steps.meta.outputs.appimage_name }}"
+          if [[ -f "${{ steps.meta.outputs.appimage_name }}.zsync" && ! -f "dist/${{ steps.meta.outputs.appimage_name }}.zsync" ]]; then
+            mv "${{ steps.meta.outputs.appimage_name }}.zsync" "dist/"
+          fi
+          test -f "dist/${{ steps.meta.outputs.appimage_name }}.zsync"
+          ls -lh "dist/${{ steps.meta.outputs.appimage_name }}"*
 
       - name: Upload Linux AppImage artifact
         if: matrix.os_label == 'Linux'
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.meta.outputs.appimage_name }}
-          path: dist/${{ steps.meta.outputs.appimage_name }}
+          path: |
+            dist/${{ steps.meta.outputs.appimage_name }}
+            dist/${{ steps.meta.outputs.appimage_name }}.zsync
           if-no-files-found: error
           retention-days: 5
 
@@ -566,7 +575,8 @@ jobs:
             libxkbcommon-x11-dev \
             libfontconfig1-dev \
             desktop-file-utils \
-            appstream
+            appstream \
+            zsync
 
       - name: Install Rust toolchain
         if: steps.check.outputs.already_published == 'false'

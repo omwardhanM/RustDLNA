@@ -591,9 +591,11 @@ pub fn toggle_switch(
             Sense::hover()
         };
         let (rect, resp) = ui.allocate_exact_size(track_size, sense);
+        let mut toggled = false;
 
         if enabled && resp.clicked() {
             *checked = !*checked;
+            toggled = true;
         }
 
         let (track_fill, track_border, knob_fill, knob_border) = if !enabled {
@@ -635,9 +637,14 @@ pub fn toggle_switch(
             ui.add(egui::Label::new(egui::RichText::new(label).color(label_color)).sense(sense));
         if enabled && label_resp.clicked() {
             *checked = !*checked;
+            toggled = true;
         }
 
-        resp.union(label_resp)
+        let mut combined = resp.union(label_resp);
+        if toggled {
+            combined.mark_changed();
+        }
+        combined
     })
     .inner
 }
@@ -701,4 +708,72 @@ fn paint_inset_edges(
         ],
         Stroke::new(1.0, bottom_highlight),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::toggle_switch;
+    use crate::gui::theme::Palette;
+    use eframe::egui;
+
+    #[test]
+    fn toggle_switch_marks_changed_on_click() {
+        let ctx = egui::Context::default();
+        let palette = Palette::paper();
+        let mut checked = false;
+        let mut switch_center = egui::Pos2::ZERO;
+
+        // Pass 1: measure layout rectangle
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                let resp = toggle_switch(ui, &palette, &mut checked, true, "Test toggle");
+                switch_center = resp.rect.center();
+                assert!(!resp.changed());
+            });
+        });
+        out.textures_delta.clear();
+
+        // Pass 2: press at switch center
+        let press = egui::RawInput {
+            events: vec![
+                egui::Event::PointerMoved(switch_center),
+                egui::Event::PointerButton {
+                    pos: switch_center,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ],
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(press, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                let resp = toggle_switch(ui, &palette, &mut checked, true, "Test toggle");
+                assert!(!resp.changed());
+            });
+        });
+        out.textures_delta.clear();
+
+        // Pass 3: release triggers click -> toggles value and marks changed()
+        let release = egui::RawInput {
+            events: vec![egui::Event::PointerButton {
+                pos: switch_center,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            ..Default::default()
+        };
+        let mut was_changed = false;
+        let mut out = ctx.run_ui(release, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                let resp = toggle_switch(ui, &palette, &mut checked, true, "Test toggle");
+                was_changed = resp.changed();
+            });
+        });
+        out.textures_delta.clear();
+
+        assert!(checked);
+        assert!(was_changed);
+    }
 }
