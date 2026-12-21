@@ -3,6 +3,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/omwardhanM/RustDLNA?label=GitHub%20Release)](https://github.com/omwardhanM/RustDLNA/releases)
 [![crates.io](https://img.shields.io/crates/v/rustdlna?label=crates.io)](https://crates.io/crates/rustdlna)
 [![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Available-0078D4)](https://apps.microsoft.com/detail/9pbbfpnnfbzm)
+[![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/rustdlna/)
 [![AppImageHub](https://img.shields.io/badge/AppImageHub-Listed-2C9CD4?logo=linux&logoColor=white)](https://appimage.github.io)
 [![License](https://img.shields.io/github/license/omwardhanM/RustDLNA?label=License)](LICENSE)
 
@@ -57,6 +58,7 @@ Prebuilt packages are published on the [Microsoft Store](https://apps.microsoft.
 | **macOS** *(Apple Silicon, Intel)* | **`.dmg` Disk Image** | [`RustDLNA_<version>_macOS_*.dmg`](https://github.com/omwardhanM/RustDLNA/releases) |
 | **Linux** *(x86_64, ARM64)* | **AppImage** | [`RustDLNA_<version>_*.AppImage`](https://github.com/omwardhanM/RustDLNA/releases) |
 | **Linux** *(x86_64, ARM64)* | **Flatpak** | [`RustDLNA_<version>_Linux_*.flatpak`](https://github.com/omwardhanM/RustDLNA/releases) |
+| **Cross-platform** | **Rustyard** | `rustyard install rustdlna` or [Rustyard](https://rustyard.store/apps/rustdlna/) |
 | **Cross-platform** | **Cargo / `cargo-binstall`** *(Rust 1.96+)* | `cargo install --locked rustdlna` or `cargo binstall rustdlna` |
 
 <details>
