@@ -1,47 +1,17 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f5f2">
   <meta name="robots" content="noindex, follow">
-  <title>Page not found | RustDLNA</title>
-  <link rel="icon" type="image/png" href="/RustDLNA/assets/icon-256.png">
-  <link rel="stylesheet" href="/RustDLNA/assets/site.css">
-  <script src="/RustDLNA/assets/site.js" defer></script>
+  <title>Redirecting… | RustDLNA</title>
+  <script>
+    const target = window.location.pathname.startsWith("/RustDLNA/") ? "/RustDLNA/" : "/";
+    window.location.replace(target);
+  </script>
+  <meta http-equiv="refresh" content="0; url=/">
 </head>
 <body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="/RustDLNA/" aria-label="RustDLNA home">
-        <img src="/RustDLNA/assets/icon-48.png" width="24" height="24" alt="">
-        <span>RustDLNA</span>
-      </a>
-      <div class="header-actions">
-        <a class="button button-secondary header-github" href="https://github.com/omwardhanM/RustDLNA" target="_blank" rel="noopener noreferrer">
-          <span>GitHub</span>
-          <svg class="ext-icon" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M3.25 8.75 8.75 3.25M4.5 3.25h4.25V7.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </a>
-        <button class="theme-toggle button button-secondary" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
-          <span class="theme-label">Dark</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main class="page-wrap" style="padding-block: 72px;">
-    <div class="surface-card section-card" style="max-width: 560px; margin-inline: auto;">
-      <p style="margin: 0 0 8px; font-family: var(--font-mono); font-size: 12px; color: var(--text-muted);">404</p>
-      <h1 style="margin: 0 0 10px; font-size: 26px; letter-spacing: -0.02em;">Page not found</h1>
-      <p style="margin: 0 0 22px; color: var(--text-secondary);">That page does not exist. You can return to the homepage, browse downloads, or open the documentation.</p>
-      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-        <a class="button button-primary" href="/RustDLNA/">Home</a>
-        <a class="button button-secondary" href="/RustDLNA/#downloads">Downloads</a>
-        <a class="button button-secondary" href="/RustDLNA/docs/">Docs</a>
-      </div>
-    </div>
-  </main>
+  <p>Redirecting to <a href="/">RustDLNA</a>…</p>
 </body>
 </html>
