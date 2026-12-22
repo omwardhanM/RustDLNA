@@ -337,9 +337,6 @@
           scrollTimer = window.setTimeout(() => {
             suppressScrollSpy = false;
           }, 700);
-        } else {
-          // Cross-page navigation: slide indicator briefly toward clicked tab
-          setActiveTab(link);
         }
       });
     });

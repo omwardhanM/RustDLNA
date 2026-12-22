@@ -109,6 +109,7 @@
 html {
   background: var(--bg-app);
   scroll-padding-top: 84px;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -401,7 +402,6 @@ code, pre, kbd { font-family: var(--font-mono); }
 .nav-tabs a[aria-current="page"],
 .nav-tabs a.is-active {
   color: var(--text-primary);
-  font-weight: 560;
 }
 
 /* Fallback active style before JS measures indicator */
@@ -924,11 +924,6 @@ a:hover .ext-icon {
   padding-block: 32px 48px;
 }
 
-.docs-page .header-inner,
-.docs-page .footer-inner {
-  width: min(1220px, calc(100% - 40px));
-}
-
 .docs-sidebar {
   position: sticky;
   top: 78px;
@@ -1317,8 +1312,29 @@ kbd {
   .section-card, .docs-panel {
     padding: 18px 20px;
   }
+  .footer-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding-block: 20px;
+  }
+  .footer-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .footer-links {
+    gap: 10px 20px;
+    font-size: 13.5px;
+  }
+  .footer-links a {
+    padding-block: 2px;
+  }
   .footer-credit {
+    padding-top: 12px;
+    border-top: 1px solid var(--border-default);
     text-align: left;
+    font-size: 12.5px;
   }
   .spec-list > div,
   .media-table-row,
