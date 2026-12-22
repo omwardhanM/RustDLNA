@@ -1,0 +1,53 @@
+{
+  "tag_name": "v1.3.1",
+  "published_at": "2026-12-14T13:25:38Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+    {
+      "name": "RustDLNA_v1.3.1_aarch64.AppImage",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_aarch64.AppImage"
+    },
+    {
+      "name": "RustDLNA_v1.3.1_Linux_aarch64.flatpak",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Linux_aarch64.flatpak"
+    },
+    {
+      "name": "RustDLNA_v1.3.1_Linux_x86_64.flatpak",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Linux_x86_64.flatpak"
+    },
+    {
+      "name": "RustDLNA_v1.3.1_macOS_aarch64.dmg",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_macOS_aarch64.dmg"
+    },
+    {
+      "name": "RustDLNA_v1.3.1_macOS_x86_64.dmg",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_macOS_x86_64.dmg"
+    },
+    {
+      "name": "RustDLNA_v1.3.1_Windows_aarch64.exe",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Windows_aarch64.exe"
+    },
+    {
+      "name": "RustDLNA_v1.3.1_Windows_x86_64.exe",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Windows_x86_64.exe"
+    },
+    {
+      "name": "RustDLNA_v1.3.1_x86_64.AppImage",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_x86_64.AppImage"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/SHA256SUMS.txt"
+    }
+  ]
+}

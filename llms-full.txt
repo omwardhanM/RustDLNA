@@ -1,0 +1,110 @@
+# RustDLNA — Complete Documentation
+
+> Lightweight, portable DLNA and UPnP AV Digital Media Server written in Rust with a native desktop GUI (`egui` / `eframe`) for Windows, macOS, and Linux.
+
+- Homepage: https://omwardhanm.github.io/RustDLNA/
+- Documentation: https://omwardhanm.github.io/RustDLNA/docs/
+- Source Code: https://github.com/omwardhanM/RustDLNA
+- Releases: https://github.com/omwardhanM/RustDLNA/releases
+- Latest Release: v1.3.1 (https://github.com/omwardhanM/RustDLNA/releases/tag/v1.3.1)
+- crates.io: https://crates.io/crates/rustdlna
+- Microsoft Store: https://apps.microsoft.com/detail/9pbbfpnnfbzm (ID: `9PBBFPNNFBZM`)
+- Rustyard: https://rustyard.store/apps/rustdlna/
+- Developer: Omwardhan Mishra (https://omwardhan.pages.dev)
+- License: MIT
+
+## Quick Start
+
+1. Open RustDLNA. The DLNA server starts automatically on port `8200` (switches to another open port if `8200` is occupied).
+2. Add folders or files by dragging them onto the window, clicking `+ Add Folder` or `+ Add File`, or pasting paths with `Ctrl+V` (`Cmd+V` on macOS).
+3. On the same LAN or Wi-Fi network, open Universal Plug'n'Play in VLC (`Local Network` -> `Universal Plug'n'Play`), Kodi, or a Smart TV's media player and select RustDLNA.
+
+## Network & Playback
+
+- SSDP discovery multicast address: `239.255.255.250:1900` (UDP)
+- UPnP device description: `GET /device.xml`
+- Services: `ContentDirectory:1` (`Browse`, `Search`, `GetSearchCapabilities`, `GetSortCapabilities`, `GetSystemUpdateID`) and `ConnectionManager:1` (`GetProtocolInfo`, `GetCurrentConnectionIDs`, `GetCurrentConnectionInfo`)
+- Default HTTP port: `8200` (configurable in Settings; auto-fallback disabled when set manually)
+- Media delivery: Original files served directly over HTTP with `206 Partial Content` byte-range seeking
+- Transcoding: None (the receiving player must support the file's codec and container)
+- Both devices must be on the same local network without guest Wi-Fi isolation or blocking firewall rules.
+
+## Supported Media Formats
+
+- Video: MP4, M4V, MKV, AVI, MOV, WebM, TS, M2TS, MTS, MPG, MPEG, WMV, FLV, 3GP, OGV
+- Audio: MP3, FLAC, WAV, M4A, AAC, OGG, OGA, OPUS, WMA
+- Images: JPG, JPEG, PNG, WebP, GIF, BMP
+- Subtitles: SRT, VTT, ASS, SSA, SUB
+
+## Sidecar Subtitles
+
+Subtitle files placed next to a video file are matched automatically by stem (exact stem or `stem.*`, preferring exact stem and `.srt` first):
+
+```text
+Movies/
+├── Example.mkv
+├── Example.srt
+└── Example.en.srt
+```
+
+Matched tracks are advertised using `sec:CaptionInfo`, `sec:CaptionInfoEx`, `pv:subtitlefile`, and `CaptionInfo.sec` HTTP headers.
+
+## Settings & Portable Mode
+
+Settings include server name, HTTP port, network interface, auto-start, prevent sleep while server is running, minimize to tray on close, light/dark theme (Paper Light default, Obsidian Dark), UI scale (`75%`-`175%`), and rounded window corners (Linux only).
+
+If a computer has VPN, VM, or Docker virtual adapters active, select the physical LAN or Wi-Fi adapter in Settings and restart the server.
+
+By default, settings are stored in the OS user config directory:
+- Linux: `~/.config/rustdlna/rustdlna.json`
+- Flatpak: `~/.var/app/io.github.omwardhanm.rustdlna/config/rustdlna/rustdlna.json`
+- Windows: `%APPDATA%\rustdlna\RustDLNA\config\rustdlna.json`
+- macOS: `~/Library/Application Support/io.rustdlna.RustDLNA/rustdlna.json`
+
+For portable mode, place a file named `rustdlna.json` (starting with `{}`) beside the `.exe`, `.AppImage`, or `RustDLNA.app` bundle (not inside the bundle).
+
+## Troubleshooting
+
+### The TV or VLC cannot find RustDLNA
+Check that both devices are on the same LAN or Wi-Fi subnet and that the router does not isolate wireless clients. On Windows, allow RustDLNA on private networks if prompted. If several network adapters are active, select the right one in Settings and restart the server.
+
+### A file appears but does not play
+Make sure the receiving player supports the file's codec and container. RustDLNA serves the original file directly.
+
+### Seeking does not work
+RustDLNA supports HTTP byte-range requests (`206 Partial Content`). Seeking behavior varies between players.
+
+### macOS says the app cannot be opened
+Drag `RustDLNA.app` to `Applications` and clear quarantine once: `xattr -cr /Applications/RustDLNA.app`.
+
+## Installation, CLI & Building from Source
+
+Prebuilt releases (v1.3.1):
+- Windows x64: https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Windows_x86_64.exe
+- Windows ARM64: https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Windows_aarch64.exe
+- macOS Apple Silicon: https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_macOS_aarch64.dmg
+- macOS Intel: https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_macOS_x86_64.dmg
+- Linux x86_64 AppImage: https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_x86_64.AppImage
+- Linux aarch64 AppImage: https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_aarch64.AppImage
+- Linux x86_64 Flatpak: https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Linux_x86_64.flatpak
+- Linux aarch64 Flatpak: https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Linux_aarch64.flatpak
+- SHA-256 Checksums: https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/SHA256SUMS.txt
+
+Verify downloads:
+```sh
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+CLI flags:
+- `rustdlna --help` (`-h`)
+- `rustdlna --version` (`-V`, `-v`)
+
+Build from source (requires Rust 1.96+):
+```sh
+git clone https://github.com/omwardhanM/RustDLNA.git
+cd RustDLNA
+cargo test --locked
+cargo run --release
+```
+
+Linux source build dependencies: `pkg-config`, `libwayland-dev`, `libxkbcommon-dev`, `libxkbcommon-x11-dev`, `libfontconfig1-dev`.

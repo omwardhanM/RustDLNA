@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://omwardhanm.github.io/RustDLNA/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <image:image>
+      <image:loc>https://omwardhanm.github.io/RustDLNA/assets/library.png</image:loc>
+      <image:title>RustDLNA Library View</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://omwardhanm.github.io/RustDLNA/assets/settings.png</image:loc>
+      <image:title>RustDLNA Settings View</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://omwardhanm.github.io/RustDLNA/docs/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <image:image>
+      <image:loc>https://omwardhanm.github.io/RustDLNA/assets/settings.png</image:loc>
+      <image:title>RustDLNA Settings Tab</image:title>
+    </image:image>
+  </url>
+</urlset>

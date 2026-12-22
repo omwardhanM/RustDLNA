@@ -1,0 +1,29 @@
+# RustDLNA
+
+> A lightweight, portable DLNA and UPnP AV Digital Media Server written in Rust with a native desktop GUI (`egui` / `eframe`) for Windows, macOS, and Linux. Streams local movies, music, and photos over a LAN directly via HTTP with `206 Partial Content` byte-range seeking and automatic sidecar subtitles. No accounts, no background database, no server setup required.
+
+- Website: https://omwardhanm.github.io/RustDLNA/
+- Documentation: https://omwardhanm.github.io/RustDLNA/docs/
+- Full Markdown Docs: https://omwardhanm.github.io/RustDLNA/llms-full.txt
+- Source Code: https://github.com/omwardhanM/RustDLNA
+- License: MIT (Developer: Omwardhan Mishra, https://omwardhan.pages.dev)
+- Latest Release: v1.3.1 (https://github.com/omwardhanM/RustDLNA/releases/tag/v1.3.1)
+
+## Downloads & Distribution
+
+- Windows (x64, ARM64): Microsoft Store (https://apps.microsoft.com/detail/9pbbfpnnfbzm), WinGet (`winget install rustdlna`), or portable `.exe` from GitHub Releases
+- macOS 11+ (Apple Silicon, Intel): `.dmg` from GitHub Releases
+- Linux (x86_64, aarch64): AppImage (`.AppImage` with `.zsync` updates; listed on AppImageHub) and Flatpak (`.flatpak`) from GitHub Releases
+- Cargo / Rustyard (Rust 1.96+): `cargo install --locked rustdlna` (https://crates.io/crates/rustdlna) or `rustyard install rustdlna` (https://rustyard.store/apps/rustdlna/)
+- Checksums: https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/SHA256SUMS.txt
+
+## Key Facts
+
+- Default HTTP port: `8200` (auto-switches to an available port up to `desired_port + 100` unless set manually)
+- Discovery: SSDP multicast on `239.255.255.250:1900`
+- UPnP Services: `ContentDirectory:1` (`Browse`, `Search`) and `ConnectionManager:1`
+- Supported Video: MP4, M4V, MKV, AVI, MOV, WebM, TS, M2TS, MTS, MPG, MPEG, WMV, FLV, 3GP, OGV
+- Supported Audio: MP3, FLAC, WAV, M4A, AAC, OGG, OGA, OPUS, WMA
+- Supported Images: JPG, JPEG, PNG, WebP, GIF, BMP
+- Supported Subtitles: SRT, VTT, ASS, SSA, SUB (automatic sidecar matching via `sec:CaptionInfo`, `sec:CaptionInfoEx`, `pv:subtitlefile`, and `CaptionInfo.sec`)
+- Portable Mode: Place `rustdlna.json` (e.g. `{}`) beside the `.exe`, `.AppImage`, or `RustDLNA.app` bundle (not inside the bundle)

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f2">
+  <meta name="author" content="Omwardhan Mishra">
+  <meta name="description" content="Share local videos, music, and photos with UPnP and DLNA players on your network. RustDLNA streams original files over HTTP with byte-range seeking.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://omwardhanm.github.io/RustDLNA/">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLMs summary">
+  <link rel="apple-touch-icon" href="assets/icon-256.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="RustDLNA">
+  <meta property="og:title" content="RustDLNA | Local DLNA Media Server">
+  <meta property="og:description" content="Share local media with UPnP and DLNA players over HTTP with byte-range seeking.">
+  <meta property="og:url" content="https://omwardhanm.github.io/RustDLNA/">
+  <meta property="og:image" content="https://omwardhanm.github.io/RustDLNA/assets/library.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1266">
+  <meta property="og:image:height" content="1394">
+  <meta property="og:image:alt" content="RustDLNA desktop app showing a shared media library">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RustDLNA | Local DLNA Media Server">
+  <meta name="twitter:description" content="Share local media with UPnP and DLNA players over HTTP with byte-range seeking.">
+  <meta name="twitter:image" content="https://omwardhanm.github.io/RustDLNA/assets/library.png">
+  <meta name="twitter:image:alt" content="RustDLNA desktop app showing a shared media library">
+  <title>RustDLNA | Local DLNA Media Server</title>
+  <link rel="icon" type="image/png" href="assets/icon-256.png">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/download-detection.js" defer></script>
+  <script src="assets/site.js" defer></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "RustDLNA",
+          "url": "https://omwardhanm.github.io/RustDLNA/"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "RustDLNA",
+          "applicationCategory": "MultimediaApplication",
+          "operatingSystem": "Windows, macOS 11 or later, Linux",
+          "softwareVersion": "1.3.1",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "author": {
+            "@type": "Person",
+            "name": "Omwardhan Mishra",
+            "url": "https://omwardhan.pages.dev"
+          },
+          "description": "A lightweight, portable desktop UPnP AV and DLNA media server written in Rust. Streams local videos, music, and photos over HTTP with 206 byte-range seeking and automatic sidecar subtitles.",
+          "featureList": [
+            "SSDP local network discovery",
+            "UPnP ContentDirectory:1 and ConnectionManager:1",
+            "Direct HTTP streaming with 206 byte-range seeking",
+            "Automatic sidecar subtitle matching (SRT, VTT, ASS, SSA, SUB)",
+            "Portable rustdlna.json configuration",
+            "System tray controls and sleep prevention",
+            "Paper Light and Obsidian Dark themes"
+          ],
+          "url": "https://omwardhanm.github.io/RustDLNA/",
+          "downloadUrl": "https://github.com/omwardhanM/RustDLNA/releases/tag/v1.3.1",
+          "softwareHelp": "https://omwardhanm.github.io/RustDLNA/docs/",
+          "codeRepository": "https://github.com/omwardhanM/RustDLNA",
+          "license": "https://github.com/omwardhanM/RustDLNA/blob/main/LICENSE",
+          "image": "https://omwardhanm.github.io/RustDLNA/assets/library.png",
+          "screenshot": [
+            "https://omwardhanm.github.io/RustDLNA/assets/library.png",
+            "https://omwardhanm.github.io/RustDLNA/assets/settings.png"
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="RustDLNA home">
+        <img src="assets/icon-48.png" width="24" height="24" alt="">
+        <span>RustDLNA</span>
+      </a>
+      <button class="menu-toggle button button-secondary" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
+        <span></span><span></span>
+      </button>
+      <nav class="primary-nav" id="primary-nav" aria-label="Main navigation">
+        <div class="nav-tabs" data-sliding-tabs>
+          <span class="nav-tab-indicator" aria-hidden="true"></span>
+          <a href="#main" data-tab="home" class="is-active">Overview</a>
+          <a href="#how-it-works" data-tab="how-it-works">How it works</a>
+          <a href="#downloads" data-tab="downloads">Downloads</a>
+          <a href="docs/" data-tab="docs">Docs</a>
+        </div>
+        <div class="header-actions">
+          <a class="button button-secondary header-github" href="https://github.com/omwardhanM/RustDLNA" target="_blank" rel="noopener noreferrer">
+            <svg class="btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/>
+            </svg>
+            <span>GitHub</span>
+            <svg class="ext-icon" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M3.25 8.75 8.75 3.25M4.5 3.25h4.25V7.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <button class="theme-toggle button button-secondary" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
+            <span class="theme-label">Dark</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero page-wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">A DLNA server for your local network.</h1>
+        <p class="hero-lede">Stream local movies, music, and photos to Smart TVs, VLC, and Kodi over your LAN. Open source, portable, and runs as a single desktop app on Windows, macOS, and Linux.</p>
+        <div class="hero-actions">
+          <a class="button button-primary smart-download" id="smart-download" href="https://github.com/omwardhanM/RustDLNA/releases">
+            <span class="smart-download-copy">
+              <span class="smart-download-label">Download RustDLNA</span>
+              <small class="smart-download-hint">Latest release</small>
+            </span>
+            <svg class="smart-download-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M3 12.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <a class="button button-secondary hero-secondary-btn" href="https://github.com/omwardhanM/RustDLNA" target="_blank" rel="noopener noreferrer">
+            <svg class="btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/>
+            </svg>
+            <span>View on GitHub</span>
+            <svg class="ext-icon" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M3.25 8.75 8.75 3.25M4.5 3.25h4.25V7.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </div>
+        <div class="hero-links">
+          <a href="#downloads">All platforms</a>
+          <span class="detection-status" id="detection-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <figure class="hero-figure">
+        <div class="screenshot-well">
+          <div class="screenshot-wrap">
+            <img src="assets/library.png" width="1266" height="1394" alt="RustDLNA Library tab showing shared folders, video files, and subtitle indicators" fetchpriority="high">
+          </div>
+        </div>
+      </figure>
+    </section>
+
+    <section class="section page-wrap" id="how-it-works" aria-labelledby="how-title">
+      <div class="surface-card section-card">
+        <div class="section-head">
+          <h2 id="how-title">How it works</h2>
+          <p class="section-sub">No accounts, no database, no server setup.</p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-item">
+            <span class="step-num">01</span>
+            <h3>Add media</h3>
+            <p>Drag folders or files onto the window, click <strong>+ Add Folder</strong>, or paste paths with <span class="kbd-combo"><kbd>Ctrl</kbd>+<kbd>V</kbd></span>.</p>
+          </div>
+          <div class="step-item">
+            <span class="step-num">02</span>
+            <h3>Open your player</h3>
+            <p>RustDLNA advertises over SSDP on your LAN. Open <strong>Universal Plug'n'Play</strong> in VLC, Kodi, or your TV's media player.</p>
+          </div>
+          <div class="step-item">
+            <span class="step-num">03</span>
+            <h3>Stream directly</h3>
+            <p>Browse folders over UPnP and play original files over HTTP with <code>206</code> byte-range seeking and sidecar subtitles.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section page-wrap" aria-labelledby="controls-title">
+      <div class="surface-card section-card">
+        <div class="settings-layout">
+          <figure class="settings-figure">
+            <div class="screenshot-well">
+              <div class="screenshot-wrap">
+                <img src="assets/settings.png" width="1266" height="1394" loading="lazy" alt="RustDLNA Settings tab showing server port, network interface, and behavior options">
+              </div>
+            </div>
+          </figure>
+          <div class="settings-copy">
+            <h2 id="controls-title">Built to stay out of your way.</h2>
+            <p>Open the app, add a folder, and start streaming. Folder watching, live stream activity, sleep prevention, tray controls, and light or dark mode work out of the box. Server name, port, and network interface are there if you ever want to change them.</p>
+            <dl class="settings-facts">
+              <div><dt>Default port</dt><dd><code>8200</code> (switches automatically if busy)</dd></div>
+              <div><dt>Portable mode</dt><dd>Keep <code>rustdlna.json</code> beside the app</dd></div>
+              <div><dt>Subtitles</dt><dd>Matches <code>.srt</code>, <code>.vtt</code>, <code>.ass</code>, <code>.ssa</code>, <code>.sub</code></dd></div>
+            </dl>
+            <a class="button button-secondary button-compact" href="docs/#settings">Settings guide</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section page-wrap" id="downloads" aria-labelledby="downloads-title">
+      <div class="surface-card section-card">
+        <div class="section-head">
+          <h2 id="downloads-title">Downloads</h2>
+          <p class="section-sub" id="release-status" role="status" aria-live="polite">v1.3.1</p>
+        </div>
+
+        <div class="downloads-table">
+          <div class="download-row">
+            <div class="download-platform">
+              <span class="platform-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M1.5 1.5h6v6h-6zM8.5 1.5h6v6h-6zM1.5 8.5h6v6h-6zM8.5 8.5h6v6h-6z"/>
+                </svg>
+              </span>
+              <div>
+                <h3>Windows</h3>
+                <p>x64 and ARM64</p>
+              </div>
+            </div>
+            <div class="download-options">
+              <a class="button button-primary button-compact" href="https://apps.microsoft.com/detail/9pbbfpnnfbzm" target="_blank" rel="noopener noreferrer">
+                <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M2.5 5.5h11v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-8Z" stroke="currentColor" stroke-width="1.3"/>
+                  <path d="M5.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                  <path d="M5.75 8.25h1.9v1.9h-1.9zM8.35 8.25h1.9v1.9h-1.9zM5.75 10.85h1.9v1.9h-1.9zM8.35 10.85h1.9v1.9h-1.9z" fill="currentColor"/>
+                </svg>
+                <span>Microsoft Store</span>
+                <svg class="ext-icon" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path d="M3.25 8.75 8.75 3.25M4.5 3.25h4.25V7.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </a>
+              <div class="copy-command">
+                <code id="winget-command" tabindex="0">winget install rustdlna</code>
+                <button class="button button-secondary copy-button" type="button" data-copy-target="winget-command" data-copy-label="WinGet command" aria-describedby="copy-status">Copy</button>
+              </div>
+              <a class="button button-secondary button-compact release-link" data-asset="windows-x64" href="https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Windows_x86_64.exe">x64 .exe</a>
+              <a class="button button-secondary button-compact release-link" data-asset="windows-arm64" href="https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Windows_aarch64.exe">ARM64 .exe</a>
+            </div>
+          </div>
+
+          <div class="download-row">
+            <div class="download-platform">
+              <span class="platform-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M11.65 8.46c-.02-1.8 1.47-2.67 1.54-2.71-.84-1.23-2.15-1.4-2.61-1.42-1.11-.11-2.17.65-2.73.65-.56 0-1.43-.63-2.36-.61-1.21.02-2.33.71-2.96 1.8-1.26 2.19-.32 5.43.91 7.2.6.87 1.32 1.85 2.26 1.81.91-.04 1.25-.59 2.35-.59 1.1 0 1.4.59 2.36.57.97-.02 1.59-.89 2.19-1.76.69-1.01.97-1.98.99-2.03-.02-.01-1.92-.74-1.94-2.92ZM9.85 3.16c.5-.61.84-1.45.75-2.29-.72.03-1.6.48-2.12 1.09-.46.54-.87 1.4-.76 2.22.81.06 1.63-.41 2.13-1.02Z"/>
+                </svg>
+              </span>
+              <div>
+                <h3>macOS</h3>
+                <p>macOS 11 or later</p>
+              </div>
+            </div>
+            <div class="download-options">
+              <a class="button button-secondary button-compact release-link" data-asset="macos-arm64" href="https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_macOS_aarch64.dmg">Apple Silicon .dmg</a>
+              <a class="button button-secondary button-compact release-link" data-asset="macos-x64" href="https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_macOS_x86_64.dmg">Intel .dmg</a>
+            </div>
+          </div>
+
+          <div class="download-row">
+            <div class="download-platform">
+              <span class="platform-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M8 1.2c-1.85 0-2.95 1.45-2.95 3.45 0 .78.12 1.5.25 2.02-.58.78-1.52 2.22-1.77 3.74-.18 1.08.05 1.98.65 2.48-.32.22-.58.55-.58.95 0 .52.53.86 1.45.86.88 0 1.4-.28 1.72-.52.4.12.82.18 1.23.18.42 0 .84-.06 1.24-.18.32.24.84.52 1.72.52.92 0 1.45-.34 1.45-.86 0-.4-.26-.73-.58-.95.6-.5.83-1.4.65-2.48-.25-1.52-1.19-2.96-1.77-3.74.13-.52.25-1.24.25-2.02 0-2-1.1-3.45-2.96-3.45Zm-.85 2.65a.55.55 0 1 1 0 1.1.55.55 0 0 1 0-1.1Zm1.7 0a.55.55 0 1 1 0 1.1.55.55 0 0 1 0-1.1ZM8 5.2c.55 0 1.2.28 1.2.58 0 .25-.62.62-1.2.62s-1.2-.37-1.2-.62c0-.3.65-.58 1.2-.58Zm0 2.15c1.1 0 2.15 1.42 2.4 3.1.18 1.22-.28 2.22-2.4 2.22s-2.58-1-2.4-2.22c.25-1.68 1.3-3.1 2.4-3.1Z"/>
+                </svg>
+              </span>
+              <div>
+                <h3>Linux</h3>
+                <p>x86_64 and aarch64</p>
+              </div>
+            </div>
+            <div class="download-options">
+              <a class="button button-secondary button-compact release-link" data-asset="linux-x64-appimage" href="https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_x86_64.AppImage">x86_64 AppImage</a>
+              <a class="button button-secondary button-compact release-link" data-asset="linux-arm64-appimage" href="https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_aarch64.AppImage">aarch64 AppImage</a>
+              <a class="button button-secondary button-compact release-link" data-asset="linux-x64-flatpak" href="https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Linux_x86_64.flatpak">x86_64 Flatpak</a>
+              <a class="button button-secondary button-compact release-link" data-asset="linux-arm64-flatpak" href="https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/RustDLNA_v1.3.1_Linux_aarch64.flatpak">aarch64 Flatpak</a>
+            </div>
+          </div>
+
+          <div class="download-row">
+            <div class="download-platform">
+              <span class="platform-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none">
+                  <path d="m8 1.75 5.5 3.1v6.3L8 14.25l-5.5-3.1v-6.3L8 1.75Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+                  <path d="M2.5 4.85 8 8l5.5-3.15M8 8v6.25" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <div>
+                <h3>Cargo &amp; Rustyard</h3>
+                <p>Rust 1.96 or later</p>
+              </div>
+            </div>
+            <div class="download-options">
+              <div class="copy-command">
+                <code id="cargo-command" tabindex="0">cargo install --locked rustdlna</code>
+                <button class="button button-secondary copy-button" type="button" data-copy-target="cargo-command" data-copy-label="Cargo command" aria-describedby="copy-status">Copy</button>
+              </div>
+              <div class="copy-command">
+                <code id="rustyard-command" tabindex="0">rustyard install rustdlna</code>
+                <button class="button button-secondary copy-button" type="button" data-copy-target="rustyard-command" data-copy-label="Rustyard command" aria-describedby="copy-status">Copy</button>
+              </div>
+              <a class="button button-secondary button-compact" href="https://crates.io/crates/rustdlna" target="_blank" rel="noopener noreferrer">
+                <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="m8 1.75 5.5 3.1v6.3L8 14.25l-5.5-3.1v-6.3L8 1.75Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+                  <path d="M2.5 4.85 8 8l5.5-3.15M8 8v6.25" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+                </svg>
+                <span>crates.io</span>
+                <svg class="ext-icon" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path d="M3.25 8.75 8.75 3.25M4.5 3.25h4.25V7.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </a>
+              <a class="button button-secondary button-compact" href="https://rustyard.store/apps/rustdlna/" target="_blank" rel="noopener noreferrer">
+                <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M2.5 6.25 3.6 2.5h8.8l1.1 3.75v7a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-7Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                  <path d="M2.5 6.25h11M6.25 14.25v-4h3.5v4" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                </svg>
+                <span>Rustyard</span>
+                <svg class="ext-icon" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path d="M3.25 8.75 8.75 3.25M4.5 3.25h4.25V7.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <p class="copy-status" id="copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
+
+        <div class="downloads-foot">
+          <span>Verify integrity using the release checksums file.</span>
+          <div class="downloads-foot-links">
+            <a class="release-link" data-asset="sha256sums" href="https://github.com/omwardhanM/RustDLNA/releases/download/v1.3.1/SHA256SUMS.txt">SHA256SUMS.txt</a>
+            <a href="https://github.com/omwardhanM/RustDLNA/releases" target="_blank" rel="noopener noreferrer">All releases <svg class="ext-icon" style="display:inline-block;vertical-align:-1px;margin-left:2px" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.25 8.75 8.75 3.25M4.5 3.25h4.25V7.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="page-wrap footer-inner">
+      <div class="footer-left">
+        <a class="brand" href="./">
+          <img src="assets/icon-48.png" width="22" height="22" alt="">
+          <span>RustDLNA</span>
+        </a>
+        <nav class="footer-links" aria-label="Footer navigation">
+          <a href="docs/">Documentation</a>
+          <a href="https://github.com/omwardhanM/RustDLNA" target="_blank" rel="noopener noreferrer">Source code</a>
+          <a href="https://github.com/omwardhanM/RustDLNA/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT license</a>
+        </nav>
+      </div>
+      <p class="footer-credit">Developed by <a href="https://omwardhan.pages.dev" target="_blank" rel="noopener noreferrer">Omwardhan Mishra</a></p>
+    </div>
+  </footer>
+</body>
+</html>
