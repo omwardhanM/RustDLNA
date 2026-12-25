@@ -404,6 +404,21 @@ code, pre, kbd { font-family: var(--font-mono); }
   color: var(--text-primary);
 }
 
+.nav-tab-sep {
+  position: relative;
+  z-index: 1;
+  width: 1px;
+  height: 14px;
+  margin-inline: 3px;
+  background: rgba(110, 96, 78, 0.28);
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .nav-tab-sep {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 /* Fallback active style before JS measures indicator */
 .nav-tabs:not(.is-ready) a[aria-current="page"],
 .nav-tabs:not(.is-ready) a.is-active {
@@ -1287,6 +1302,11 @@ kbd {
   }
   .nav-tab-indicator {
     display: none;
+  }
+  .nav-tab-sep {
+    width: auto;
+    height: 1px;
+    margin: 3px 8px;
   }
   .nav-tabs a {
     justify-content: flex-start;
