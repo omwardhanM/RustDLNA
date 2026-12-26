@@ -4,7 +4,7 @@
 [![crates.io](https://img.shields.io/crates/v/rustdlna?label=crates.io)](https://crates.io/crates/rustdlna)
 [![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Available-0078D4)](https://apps.microsoft.com/detail/9pbbfpnnfbzm)
 [![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/rustdlna/)
-[![AppImageHub](https://img.shields.io/badge/AppImageHub-Listed-2C9CD4?logo=linux&logoColor=white)](https://appimage.github.io)
+[![AppImageHub](https://img.shields.io/badge/AppImageHub-Listed-2C9CD4?logo=linux&logoColor=white)](https://appimage.github.io/RustDLNA/)
 [![License](https://img.shields.io/github/license/omwardhanM/RustDLNA?label=License)](LICENSE)
 
 A fast, lightweight, performance-oriented, portable **DLNA and UPnP AV Digital Media Server (DMS)** written in Rust with a native desktop GUI (`egui` / `eframe`) for Windows, macOS, and Linux.
