@@ -1,11 +1,13 @@
-# <img src="https://raw.githubusercontent.com/omwardhanM/RustDLNA/refs/heads/main/assets/icon.png" width="40" height="40" align="left" /> RustDLNA
+# <img src="https://raw.githubusercontent.com/omwardhanM/RustDLNA/refs/heads/main/assets/icon.png" width="40" height="40" align="left" alt="RustDLNA logo" /> RustDLNA
 
-[![GitHub Release](https://img.shields.io/github/v/release/omwardhanM/RustDLNA?label=GitHub%20Release)](https://github.com/omwardhanM/RustDLNA/releases)
-[![crates.io](https://img.shields.io/crates/v/rustdlna?label=crates.io)](https://crates.io/crates/rustdlna)
-[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Available-0078D4)](https://apps.microsoft.com/detail/9pbbfpnnfbzm)
-[![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/rustdlna/)
-[![AppImageHub](https://img.shields.io/badge/AppImageHub-Listed-2C9CD4?logo=linux&logoColor=white)](https://appimage.github.io/RustDLNA/)
-[![License](https://img.shields.io/github/license/omwardhanM/RustDLNA?label=License)](LICENSE)
+<br clear="left" />
+
+[![GitHub Release](https://img.shields.io/github/v/release/omwardhanM/RustDLNA?label=Release&style=flat&labelColor=1e232e&color=0969da&logo=github&logoColor=white)](https://github.com/omwardhanM/RustDLNA/releases)
+[![Total Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FomwardhanM%2FRustDLNA%2Fmain%2F.github%2Fbadges%2Fdownloads.json&style=flat&labelColor=1e232e)](https://github.com/omwardhanM/RustDLNA/releases)
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat&labelColor=1e232e&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0iI2ZmZmZmZiI%2BPHBhdGggZD0iTTEgMWg2LjV2Ni41SDF6bTcuNSAwSDE1djYuNUg4LjV6TTEgOC41aDYuNVYxNUgxem03LjUgMEgxNVYxNUg4LjV6Ii8%2BPC9zdmc%2B)](#installation)
+[![macOS](https://img.shields.io/badge/macOS-374151?style=flat&labelColor=1e232e&logo=apple&logoColor=white)](#installation)
+[![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat&labelColor=1e232e&logo=linux&logoColor=white)](#installation)
+[![License](https://img.shields.io/github/license/omwardhanM/RustDLNA?label=License&style=flat&labelColor=1e232e&color=4b5563)](LICENSE)
 
 A fast, lightweight, performance-oriented, portable **DLNA and UPnP AV Digital Media Server (DMS)** written in Rust with a native desktop GUI (`egui` / `eframe`) for Windows, macOS, and Linux.
 
@@ -41,15 +43,13 @@ RustDLNA lets you stream local movies, TV shows, music, and photos over your loc
 
 ## Installation
 
-Prebuilt packages are published on the [Microsoft Store](https://apps.microsoft.com/detail/9pbbfpnnfbzm), [crates.io](https://crates.io/crates/rustdlna), and [GitHub Releases](https://github.com/omwardhanM/RustDLNA/releases) (with `SHA256SUMS.txt` checksums).
+Prebuilt packages are published on the [Microsoft Store](https://apps.microsoft.com/detail/9pbbfpnnfbzm), [crates.io](https://crates.io/crates/rustdlna), [SourceForge](https://sourceforge.net/projects/rustdlna/), and [GitHub Releases](https://github.com/omwardhanM/RustDLNA/releases) (with `SHA256SUMS.txt` checksums).
 
-<a href="https://apps.microsoft.com/detail/9PBBFPNNFBZM?referrer=appbadge&mode=full" target="_blank" rel="noopener noreferrer">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="https://get.microsoft.com/images/en-us%20dark.svg" />
-    <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="180" alt="Get it from Microsoft" />
-  </picture>
-</a>
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-0078D4?style=flat&labelColor=1e232e&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI%2BPHJlY3QgeD0iMC41IiB5PSIwLjUiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIGZpbGw9IiNGMjUwMjIiLz48cmVjdCB4PSI4LjUiIHk9IjAuNSIgd2lkdGg9IjciIGhlaWdodD0iNyIgZmlsbD0iIzdGQkEwMCIvPjxyZWN0IHg9IjAuNSIgeT0iOC41IiB3aWR0aD0iNyIgaGVpZ2h0PSI3IiBmaWxsPSIjMDBBNEVGIi8%2BPHJlY3QgeD0iOC41IiB5PSI4LjUiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIGZpbGw9IiNGRkI5MDAiLz48L3N2Zz4%3D)](https://apps.microsoft.com/detail/9pbbfpnnfbzm)
+[![SourceForge](https://img.shields.io/badge/SourceForge-EE672A?style=flat&labelColor=1e232e&logo=sourceforge&logoColor=white)](https://sourceforge.net/projects/rustdlna/)
+[![crates.io](https://img.shields.io/crates/v/rustdlna?label=crates.io&style=flat&labelColor=1e232e&color=b7410e&logo=rust&logoColor=white)](https://crates.io/crates/rustdlna)
+[![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/rustdlna/)
+[![AppImageHub](https://img.shields.io/badge/AppImageHub-2C9CD4?style=flat&labelColor=1e232e&logo=linux&logoColor=white)](https://appimage.github.io/RustDLNA/)
 
 | Platform | Package / Method | Install / Download |
 | --- | --- | --- |
