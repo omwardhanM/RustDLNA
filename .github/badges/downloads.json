@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
   "label": "Total Downloads",
-  "message": "710+",
+  "message": "730+",
   "color": "ff5e1f",
   "cacheSeconds": 3600,
-  "updated_at": "2026-12-30T11:55:36Z",
-  "total": 703,
-  "rounded_total": 710,
+  "updated_at": "2026-12-31T13:47:55Z",
+  "total": 723,
+  "rounded_total": 730,
   "breakdown": {
-    "github_releases": 654,
+    "github_releases": 672,
     "crates_io": 12,
-    "sourceforge": 12,
+    "sourceforge": 14,
     "microsoft_store": 25,
     "microsoft_store_source": "manual"
   }
